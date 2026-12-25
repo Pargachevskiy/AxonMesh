@@ -981,7 +981,7 @@ export function BloodBrainBarrierScene() {
       </instancedMesh>
 
       {/* ===================== CLEAN EDUCATIONAL LABELS ===================== */}
-      <Html position={[-1.45, 2.32, 0]} center distanceFactor={6.6} zIndexRange={[100000, 0]}>
+      <Html position={[-1.45, 2.32, 0]} center distanceFactor={6.6} zIndexRange={[100000, 0]} style={{ pointerEvents: 'none', userSelect: 'none' }}>
         <div
           className={`m3-surface pointer-events-none select-none whitespace-nowrap rounded-xl px-2.5 py-1 text-center text-xs font-medium text-md-on-surface transition-opacity ${
             showLabels ? 'opacity-100' : 'opacity-0'
@@ -992,7 +992,7 @@ export function BloodBrainBarrierScene() {
         </div>
       </Html>
 
-      <Html position={[0, 2.36, 0]} center distanceFactor={6.6} zIndexRange={[100000, 0]}>
+      <Html position={[0, 2.36, 0]} center distanceFactor={6.6} zIndexRange={[100000, 0]} style={{ pointerEvents: 'none', userSelect: 'none' }}>
         <div
           className={`m3-surface pointer-events-none select-none whitespace-nowrap rounded-xl px-2.5 py-1 text-center text-xs font-medium text-md-on-surface transition-opacity ${
             showLabels ? 'opacity-100' : 'opacity-0'
@@ -1005,7 +1005,7 @@ export function BloodBrainBarrierScene() {
         </div>
       </Html>
 
-      <Html position={[1.75, 2.32, 0]} center distanceFactor={6.6} zIndexRange={[100000, 0]}>
+      <Html position={[1.75, 2.32, 0]} center distanceFactor={6.6} zIndexRange={[100000, 0]} style={{ pointerEvents: 'none', userSelect: 'none' }}>
         <div
           className={`m3-surface pointer-events-none select-none whitespace-nowrap rounded-xl px-2.5 py-1 text-center text-xs font-medium text-md-on-surface transition-opacity ${
             showLabels ? 'opacity-100' : 'opacity-0'
@@ -1019,7 +1019,7 @@ export function BloodBrainBarrierScene() {
       </Html>
 
       {/* Compact inline gate tags */}
-      <Html position={[0, 1.88, 0.55]} center distanceFactor={6.8} zIndexRange={[100000, 0]}>
+      <Html position={[0, 1.88, 0.55]} center distanceFactor={6.8} zIndexRange={[100000, 0]} style={{ pointerEvents: 'none', userSelect: 'none' }}>
         <div
           className={`m3-surface pointer-events-none select-none whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[10px] font-medium text-md-primary transition-opacity ${
             showLabels ? 'opacity-100' : 'opacity-0'
@@ -1029,7 +1029,7 @@ export function BloodBrainBarrierScene() {
         </div>
       </Html>
 
-      <Html position={[0, 1.05, 0.55]} center distanceFactor={6.8} zIndexRange={[100000, 0]}>
+      <Html position={[0, 1.05, 0.55]} center distanceFactor={6.8} zIndexRange={[100000, 0]} style={{ pointerEvents: 'none', userSelect: 'none' }}>
         <div
           className={`m3-surface pointer-events-none select-none whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[10px] font-medium text-md-positive transition-opacity ${
             showLabels ? 'opacity-100' : 'opacity-0'
@@ -1039,7 +1039,7 @@ export function BloodBrainBarrierScene() {
         </div>
       </Html>
 
-      <Html position={[-0.68, -0.52, 0.45]} center distanceFactor={6.8} zIndexRange={[100000, 0]}>
+      <Html position={[-0.68, -0.52, 0.45]} center distanceFactor={6.8} zIndexRange={[100000, 0]} style={{ pointerEvents: 'none', userSelect: 'none' }}>
         <div
           className={`m3-surface pointer-events-none select-none whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[10px] font-medium text-md-error transition-opacity ${
             showLabels ? 'opacity-100' : 'opacity-0'
@@ -1050,7 +1050,7 @@ export function BloodBrainBarrierScene() {
       </Html>
 
       {substance.route === 'intranasal_bypass' && (
-        <Html position={[0.1, 2.75, 0.25]} center distanceFactor={6.8} zIndexRange={[100000, 0]}>
+        <Html position={[0.1, 2.75, 0.25]} center distanceFactor={6.8} zIndexRange={[100000, 0]} style={{ pointerEvents: 'none', userSelect: 'none' }}>
           <div
             className={`m3-surface pointer-events-none select-none whitespace-nowrap rounded-full px-3 py-1 font-mono text-[10px] font-medium text-md-primary transition-opacity ${
               showLabels ? 'opacity-100' : 'opacity-0'

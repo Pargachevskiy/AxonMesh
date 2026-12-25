@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Grid, OrbitControls } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
-import { Vector3 } from 'three';
+import { FrontSide, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { getNeurotransmitterById } from '../data/neurotransmitters';
 import { getLessonById } from '../data/tutorialLessons';
@@ -118,6 +118,7 @@ export function SceneCanvas() {
           sectionColor="#0f3d5e"
           fadeDistance={24}
           fadeStrength={1.5}
+          side={FrontSide}
           infiniteGrid
         />
 
@@ -138,6 +139,8 @@ export function SceneCanvas() {
           dampingFactor={0.06}
           minDistance={2.2}
           maxDistance={22}
+          minPolarAngle={0.08}
+          maxPolarAngle={Math.PI - 0.08}
           target={[...initialLesson.cameraTarget]}
         />
 

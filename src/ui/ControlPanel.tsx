@@ -90,7 +90,7 @@ export function ControlPanel({
       className={`${
         mobileMode
           ? 'm3-surface-elevated max-h-[58dvh] w-full overflow-y-auto rounded-2xl p-4'
-          : 'm3-surface max-h-[calc(100dvh-14.5rem)] w-64 max-w-[32vw] overflow-y-auto rounded-2xl p-4 lg:w-64 lg:max-w-[24vw] xl:w-68'
+          : 'm3-surface max-h-full w-64 max-w-[32vw] overflow-y-auto rounded-2xl p-4 lg:w-64 lg:max-w-[24vw] xl:w-68'
       } pointer-events-auto flex flex-col gap-3.5`}
     >
       {/* Header */}
@@ -208,10 +208,10 @@ export function ControlPanel({
           type="button"
           aria-pressed={isPlaying}
           onClick={togglePlay}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-[0.8125rem] font-medium transition-colors cursor-pointer ${
+          className={`flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border px-3.5 text-[0.8125rem] font-medium transition-colors cursor-pointer ${
             isPlaying
-              ? 'bg-md-primary-container text-md-on-primary-container hover:bg-[#25436d]'
-              : 'border border-md-outline-variant bg-md-surface-low text-md-on-surface hover:bg-md-surface-high'
+              ? 'border-transparent bg-md-primary-container text-md-on-primary-container hover:bg-[#25436d]'
+              : 'border-md-outline-variant bg-md-surface-low text-md-on-surface hover:bg-md-surface-high'
           }`}
         >
           <Icon name={isPlaying ? 'pause' : 'play_arrow'} size={18} filled />

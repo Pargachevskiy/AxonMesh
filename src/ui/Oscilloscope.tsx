@@ -40,8 +40,6 @@ export function Oscilloscope({
   mobileMode = false,
   onCloseMobile,
 }: OscilloscopeProps = {}) {
-  const isPlaying = useSimStore((s) => s.isPlaying);
-  const togglePlay = useSimStore((s) => s.togglePlay);
   const [showCleftTrace, setShowCleftTrace] = useState(true);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -388,30 +386,6 @@ export function Oscilloscope({
             }`}
           >
             Щель %
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={!isPlaying}
-            onClick={togglePlay}
-            title="Заморозить график для замеров курсором"
-            className={`flex w-[5.5rem] shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.75rem] font-medium transition-colors cursor-pointer ${
-              !isPlaying
-                ? 'border-transparent bg-md-primary-container text-md-on-primary-container'
-                : 'border-md-outline-variant bg-md-surface-low text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface'
-            }`}
-          >
-            {isPlaying ? (
-              <>
-                <Icon name="ac_unit" size={14} />
-                <span>Freeze</span>
-              </>
-            ) : (
-              <>
-                <Icon name="play_arrow" size={14} filled />
-                <span>Ход</span>
-              </>
-            )}
           </button>
 
           <span className="flex shrink-0 items-center gap-1 text-md-on-surface-variant">

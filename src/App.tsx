@@ -76,14 +76,17 @@ export function App() {
   };
 
   return (
-    <main className="relative h-dvh w-dvw overflow-hidden bg-md-bg text-md-on-surface">
+    <main
+      onDragStart={(e) => e.preventDefault()}
+      className="relative h-dvh w-dvw select-none overflow-hidden bg-md-bg text-md-on-surface"
+    >
       {/* 3D Viewport */}
       <SceneCanvas />
 
       {/* HUD Overlay */}
       <div className="hud-safe-shell pointer-events-none relative z-10 flex h-full w-full flex-col justify-between gap-2 md:gap-0">
         {/* Top App Bar: Brand + 4-Module Switcher + Context Navigation */}
-        <header className="relative z-30 flex max-w-full flex-col items-start gap-2 md:flex-row md:flex-wrap md:items-center md:gap-2.5">
+        <header className="relative z-30 flex max-w-full shrink-0 flex-col items-start gap-2 md:flex-row md:flex-wrap md:items-center md:gap-2.5">
           {/* Row 1 on mobile: Brand pinned + horizontally scrollable Module Switcher inside pill */}
           <div className="flex w-full max-w-full items-center gap-2 md:w-auto md:flex-wrap">
             {/* Brand Pill */}
@@ -408,8 +411,8 @@ export function App() {
           {activeModule === 'bbb' && <BbbSubstanceSelector />}
         </header>
 
-        {/* Middle Side Panels — Tablet & Desktop (md+), top-anchored so layout never jumps */}
-        <div className="mt-3 mb-auto hidden items-start justify-between gap-4 md:flex">
+        {/* Middle Side Panels — Tablet & Desktop (md+), fills exact remaining space with guaranteed gap */}
+        <div className="hidden min-h-0 flex-1 items-start justify-between gap-4 py-3 md:flex">
           <KnowledgeCard />
           <ControlPanel />
         </div>
@@ -535,7 +538,7 @@ export function App() {
         </div>
 
         {/* Bottom Area — Tablet & Desktop (md+) */}
-        <div className="hidden md:block">
+        <div className="hidden shrink-0 md:block">
           {!hasOscilloscope ? (
             <div className="m3-surface pointer-events-auto mx-auto flex max-w-full items-center gap-2.5 rounded-full px-4 py-2 text-xs text-md-on-surface-variant">
               <span className="h-2 w-2 shrink-0 rounded-full bg-md-positive" />

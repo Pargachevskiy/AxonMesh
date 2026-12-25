@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { BBB_RULES, getBbbSubstanceById } from '../data/bbbData';
 import {
   getBrainPathwayById,
@@ -103,12 +103,10 @@ export function KnowledgeCard({
     );
   }
 
-  const cardShellClass = (tall: boolean) =>
+  const cardShellClass = (_tall: boolean) =>
     mobileMode
-      ? 'm3-surface-elevated kcard-container pointer-events-auto flex max-h-[58dvh] w-full flex-col rounded-2xl'
-      : `m3-surface kcard-container pointer-events-auto flex ${
-          tall ? 'max-h-[calc(100dvh-10.5rem)]' : 'max-h-[calc(100dvh-15rem)]'
-        } w-[21rem] max-w-[44vw] flex-col rounded-2xl lg:w-[24.5rem] lg:max-w-[34vw] xl:w-[27rem]`;
+      ? 'm3-surface-elevated kcard-container pointer-events-auto flex h-[56dvh] w-full flex-col rounded-2xl'
+      : 'm3-surface kcard-container pointer-events-auto flex h-[min(36rem,100%)] w-[21rem] max-w-[44vw] flex-col rounded-2xl lg:w-[24.5rem] lg:max-w-[34vw] xl:w-[27rem]';
 
   const collapseOrCloseBtn = mobileMode && onCloseMobile ? (
     <button
@@ -362,8 +360,8 @@ export function KnowledgeCard({
             {activeTab === 'core' && (
               <>
                 <div
-                  className="rounded-xl border border-md-outline-variant bg-md-surface-low p-3.5"
-                  style={{ borderLeftWidth: '3px', borderLeftColor: c.colorHex }}
+                  className="m3-accent-left rounded-xl border border-md-outline-variant bg-md-surface-low p-3.5"
+                  style={{ '--accent-color': c.colorHex } as CSSProperties}
                 >
                   <div className="text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
                     Где располагается в мозге
@@ -488,8 +486,8 @@ export function KnowledgeCard({
             {activeTab === 'core' && (
               <>
                 <div
-                  className="rounded-xl border border-md-outline-variant bg-md-surface-low p-3.5"
-                  style={{ borderLeftWidth: '3px', borderLeftColor: m.colorHex }}
+                  className="m3-accent-left rounded-xl border border-md-outline-variant bg-md-surface-low p-3.5"
+                  style={{ '--accent-color': m.colorHex } as CSSProperties}
                 >
                   <div className="text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
                     Где располагается в мозге
@@ -633,8 +631,8 @@ export function KnowledgeCard({
             {activeTab === 'core' && (
               <>
                 <div
-                  className="rounded-xl border border-md-outline-variant bg-md-surface-low p-3.5"
-                  style={{ borderLeftWidth: '3px', borderLeftColor: p.colorHex }}
+                  className="m3-accent-left rounded-xl border border-md-outline-variant bg-md-surface-low p-3.5"
+                  style={{ '--accent-color': p.colorHex } as CSSProperties}
                 >
                   <div className="text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
                     Где синтезируется (ядро-источник)
@@ -701,16 +699,16 @@ export function KnowledgeCard({
       <div
         className={`pointer-events-auto flex flex-col gap-2.5 ${
           mobileMode
-            ? 'w-full'
-            : 'w-[21rem] max-w-[44vw] lg:w-[24.5rem] lg:max-w-[34vw] xl:w-[27rem]'
+            ? 'h-[56dvh] w-full'
+            : 'h-[min(36rem,100%)] w-[21rem] max-w-[44vw] lg:w-[24.5rem] lg:max-w-[34vw] xl:w-[27rem]'
         }`}
       >
         <aside
           aria-label="Карточка зоны мозга"
           className={`${
             mobileMode
-              ? 'm3-surface-elevated max-h-[50dvh]'
-              : 'm3-surface max-h-[calc(100dvh-14.5rem)]'
+              ? 'm3-surface-elevated min-h-0 flex-1'
+              : 'm3-surface min-h-0 flex-1'
           } kcard-container flex flex-col rounded-2xl`}
         >
           <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3.5">
@@ -800,15 +798,12 @@ export function KnowledgeCard({
                         }
                         className={`flex flex-col gap-1.5 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-md-surface-container text-md-on-surface'
+                            ? 'm3-accent-left border-md-outline-variant bg-md-surface-container text-md-on-surface'
                             : 'border-md-outline-variant bg-md-surface-low text-md-on-surface-variant hover:bg-md-surface-container hover:text-md-on-surface'
                         }`}
                         style={
                           isSelected
-                            ? {
-                                borderColor: sub.colorHex,
-                                borderLeftWidth: '3px',
-                              }
+                            ? ({ '--accent-color': sub.colorHex } as CSSProperties)
                             : undefined
                         }
                       >
@@ -834,8 +829,8 @@ export function KnowledgeCard({
                 {activeTab === 'core' && (
                   <>
                     <div
-                      className="rounded-xl border border-md-outline-variant bg-md-surface-low p-3.5"
-                      style={{ borderLeftWidth: '3px', borderLeftColor: r.colorHex }}
+                      className="m3-accent-left rounded-xl border border-md-outline-variant bg-md-surface-low p-3.5"
+                      style={{ '--accent-color': r.colorHex } as CSSProperties}
                     >
                       <div className="text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
                         Что здесь обрабатывается
@@ -994,10 +989,10 @@ export function KnowledgeCard({
               type="button"
               aria-pressed={caffeineActive}
               onClick={toggleCaffeine}
-              className={`flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[0.8125rem] font-medium transition-colors cursor-pointer ${
+              className={`flex w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[0.8125rem] font-medium transition-colors cursor-pointer ${
                 caffeineActive
-                  ? 'bg-md-positive-container text-md-on-positive-container border border-md-positive/40'
-                  : 'bg-md-primary text-md-on-primary hover:bg-[#a8c7fa]'
+                  ? 'border-md-positive/40 bg-md-positive-container text-md-on-positive-container'
+                  : 'border-transparent bg-md-primary text-md-on-primary hover:bg-[#a8c7fa]'
               }`}
             >
               <Icon name="local_cafe" size={18} filled={caffeineActive} />
@@ -1012,8 +1007,8 @@ export function KnowledgeCard({
           {activeTab === 'core' && (
             <>
               <div
-                className="rounded-xl border border-md-outline-variant bg-md-surface-low p-3.5"
-                style={{ borderLeftWidth: '3px', borderLeftColor: nt.colorHex }}
+                className="m3-accent-left rounded-xl border border-md-outline-variant bg-md-surface-low p-3.5"
+                style={{ '--accent-color': nt.colorHex } as CSSProperties}
               >
                 <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
                   <Icon name="monitoring" size={16} style={{ color: nt.colorHex }} />

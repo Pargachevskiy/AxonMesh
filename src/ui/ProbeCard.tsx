@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { PROBE_ENTITIES } from '../data/probeEntities';
 import { useSimStore } from '../store/useSimStore';
 import { Icon } from './Icon';
@@ -29,13 +29,10 @@ export function ProbeCard() {
   return (
     <section
       aria-label="Инспектор выбранного 3D-объекта"
-      className="m3-surface-elevated pointer-events-auto max-h-[38dvh] w-full max-w-2xl overflow-y-auto rounded-2xl transition-all"
-      style={{
-        borderLeftWidth: '3px',
-        borderLeftColor: info.color,
-      }}
+      className="m3-surface-elevated m3-accent-left pointer-events-auto flex max-h-[38dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl transition-all"
+      style={{ '--accent-color': info.color } as CSSProperties}
     >
-      <div className="px-4 py-3 sm:px-5 sm:py-3.5">
+      <div className="overflow-y-auto px-4 py-3 sm:px-5 sm:py-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Icon name="my_location" size={18} style={{ color: info.color }} />

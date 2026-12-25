@@ -136,6 +136,23 @@
     0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
+/* Uniform 2px left accent bar without corner tapering */
+.m3-accent-left {
+  position: relative;
+}
+
+.m3-accent-left::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.625rem;
+  bottom: 0.625rem;
+  width: 2px;
+  border-radius: 9999px;
+  background-color: var(--accent-color, var(--color-md-primary));
+  pointer-events: none;
+}
+
 /* Subtle M3 Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
