@@ -12,13 +12,22 @@ const COLOR_LEGEND: readonly { color: string; label: string }[] = [
 
 const SPEED_PRESETS = [0.1, 0.5, 1.0, 2.0] as const;
 
-export function ControlPanel() {
-  const [collapsed, setCollapsed] = useState(false);
+interface ControlPanelProps {
+  mobileMode?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export function ControlPanel({
+  mobileMode = false,
+  onCloseMobile,
+}: ControlPanelProps = {}) {
+  // On tablets (768-1023px), start collapsed so the 3D scene has maximum room
+  const [collapsed, setCollapsed] = useState(
+    () => !mobileMode && typeof window !== 'undefined' && window.innerWidth < 1024,
+  );
 
   const isPlaying = useSimStore((s) => s.isPlaying);
   const activeModule = useSimStore((s) => s.activeModule);
-  const atlasSubMode = useSimStore((s) => s.atlasSubMode);
-  const brainDetailMode = useSimStore((s) => s.brainDetailMode);
   const pauseOnStageChange = useSimStore((s) => s.pauseOnStageChange);
   const timeScale = useSimStore((s) => s.timeScale);
   const showLabels = useSimStore((s) => s.showLabels);
@@ -36,13 +45,7 @@ export function ControlPanel() {
   const fireImpulse = useSimStore((s) => s.fireImpulse);
   const resetSimulation = useSimStore((s) => s.resetSimulation);
 
-  const isNeuronSim = activeModule !== 'atlas' && activeModule !== 'bbb';
-  const hasPlayback = !(
-    activeModule === 'atlas' &&
-    (atlasSubMode === 'regions' || brainDetailMode)
-  );
-
-  if (collapsed) {
+  if (!mobileMode && collapsed) {
     return (
       <aside
         aria-label="Свёрнутый пульт управления"
@@ -57,7 +60,7 @@ export function ControlPanel() {
         >
           <Icon name="tune" size={18} />
         </button>
-        {isNeuronSim && (
+        {activeModule !== 'atlas' && activeModule !== 'bbb' && (
           <button
             type="button"
             onClick={fireImpulse}
@@ -68,17 +71,15 @@ export function ControlPanel() {
             <Icon name="electric_bolt" size={18} filled />
           </button>
         )}
-        {hasPlayback && (
-          <button
-            type="button"
-            onClick={togglePlay}
-            title={isPlaying ? 'Пауза' : 'Старт'}
-            aria-label={isPlaying ? 'Пауза' : 'Старт'}
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-md-surface-container text-md-on-surface transition-colors hover:bg-md-surface-high cursor-pointer"
-          >
-            <Icon name={isPlaying ? 'pause' : 'play_arrow'} size={18} filled />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={togglePlay}
+          title={isPlaying ? 'Пауза' : 'Старт'}
+          aria-label={isPlaying ? 'Пауза' : 'Старт'}
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-md-surface-container text-md-on-surface transition-colors hover:bg-md-surface-high cursor-pointer"
+        >
+          <Icon name={isPlaying ? 'pause' : 'play_arrow'} size={18} filled />
+        </button>
       </aside>
     );
   }
@@ -86,7 +87,11 @@ export function ControlPanel() {
   return (
     <aside
       aria-label="Управление симуляцией и легенда"
-      className="m3-surface pointer-events-auto flex w-68 max-w-[24vw] flex-col gap-3.5 rounded-2xl p-4"
+      className={`${
+        mobileMode
+          ? 'm3-surface-elevated max-h-[58dvh] w-full overflow-y-auto rounded-2xl p-4'
+          : 'm3-surface max-h-[calc(100dvh-14.5rem)] w-64 max-w-[32vw] overflow-y-auto rounded-2xl p-4 lg:w-64 lg:max-w-[24vw] xl:w-68'
+      } pointer-events-auto flex flex-col gap-3.5`}
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-md-outline-variant pb-2.5">
@@ -109,15 +114,27 @@ export function ControlPanel() {
             <Icon name="label" size={14} filled={showLabels} />
             <span>3D</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            title="Свернуть пульт"
-            aria-label="Свернуть пульт"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-md-on-surface-variant transition-colors hover:bg-md-surface-high hover:text-md-on-surface cursor-pointer"
-          >
-            <Icon name="chevron_right" size={18} />
-          </button>
+          {mobileMode && onCloseMobile ? (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              title="Закрыть пульт"
+              aria-label="Закрыть пульт"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-md-on-surface-variant transition-colors hover:bg-md-surface-high hover:text-md-on-surface cursor-pointer"
+            >
+              <Icon name="close" size={18} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              title="Свернуть пульт"
+              aria-label="Свернуть пульт"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-md-on-surface-variant transition-colors hover:bg-md-surface-high hover:text-md-on-surface cursor-pointer"
+            >
+              <Icon name="chevron_right" size={18} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -185,39 +202,35 @@ export function ControlPanel() {
         </button>
       )}
 
-      {/* Play / Pause (& Reset for neuron simulation) — hidden in static Brain Regions mode */}
-      {hasPlayback && (
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={isPlaying}
-            onClick={togglePlay}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-[0.8125rem] font-medium transition-colors cursor-pointer ${
-              isPlaying
-                ? 'bg-md-primary-container text-md-on-primary-container hover:bg-[#25436d]'
-                : 'border border-md-outline-variant bg-md-surface-low text-md-on-surface hover:bg-md-surface-high'
-            }`}
-          >
-            <Icon name={isPlaying ? 'pause' : 'play_arrow'} size={18} filled />
-            <span>{isPlaying ? 'Пауза' : 'Старт'}</span>
-          </button>
+      {/* Play / Pause & Reset */}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-pressed={isPlaying}
+          onClick={togglePlay}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-[0.8125rem] font-medium transition-colors cursor-pointer ${
+            isPlaying
+              ? 'bg-md-primary-container text-md-on-primary-container hover:bg-[#25436d]'
+              : 'border border-md-outline-variant bg-md-surface-low text-md-on-surface hover:bg-md-surface-high'
+          }`}
+        >
+          <Icon name={isPlaying ? 'pause' : 'play_arrow'} size={18} filled />
+          <span>{isPlaying ? 'Пауза' : 'Старт'}</span>
+        </button>
 
-          {isNeuronSim && (
-            <button
-              type="button"
-              onClick={resetSimulation}
-              title="Сбросить таймер"
-              aria-label="Сбросить таймер"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-md-on-surface-variant transition-colors hover:bg-md-surface-high hover:text-md-on-surface cursor-pointer"
-            >
-              <Icon name="restart_alt" size={18} />
-            </button>
-          )}
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={resetSimulation}
+          title="Сбросить таймер"
+          aria-label="Сбросить таймер"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-md-on-surface-variant transition-colors hover:bg-md-surface-high hover:text-md-on-surface cursor-pointer"
+        >
+          <Icon name="restart_alt" size={18} />
+        </button>
+      </div>
 
       {/* Step-by-Phase Auto-Pause Button */}
-      {isNeuronSim && (
+      {activeModule !== 'atlas' && activeModule !== 'bbb' && (
         <button
           type="button"
           aria-pressed={pauseOnStageChange}
@@ -236,41 +249,39 @@ export function ControlPanel() {
         </button>
       )}
 
-      {/* Speed control (M3 Segmented Control) — hidden in static Brain Regions mode */}
-      {hasPlayback && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-md-on-surface-variant">Скорость</span>
-            <span className="font-mono font-medium text-md-on-surface tabular-nums">
-              {timeScale.toFixed(1)}x
-            </span>
-          </div>
-          <div
-            role="group"
-            aria-label="Скорость времени"
-            className="grid grid-cols-4 gap-0.5 rounded-full border border-md-outline-variant bg-md-surface-low p-0.5"
-          >
-            {SPEED_PRESETS.map((spd) => {
-              const active = Math.abs(timeScale - spd) < 0.04;
-              return (
-                <button
-                  key={spd}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setTimeScale(spd)}
-                  className={`rounded-full py-1 font-mono text-[0.75rem] font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-md-primary-container text-md-on-primary-container'
-                      : 'text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface'
-                  }`}
-                >
-                  {spd.toFixed(1)}x
-                </button>
-              );
-            })}
-          </div>
+      {/* Speed control (M3 Segmented Control) */}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-md-on-surface-variant">Скорость</span>
+          <span className="font-mono font-medium text-md-on-surface tabular-nums">
+            {timeScale.toFixed(1)}x
+          </span>
         </div>
-      )}
+        <div
+          role="group"
+          aria-label="Скорость времени"
+          className="grid grid-cols-4 gap-0.5 rounded-full border border-md-outline-variant bg-md-surface-low p-0.5"
+        >
+          {SPEED_PRESETS.map((spd) => {
+            const active = Math.abs(timeScale - spd) < 0.04;
+            return (
+              <button
+                key={spd}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTimeScale(spd)}
+                className={`min-w-0 rounded-full px-1 py-1 font-mono text-[0.75rem] font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-md-primary-container text-md-on-primary-container'
+                    : 'text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface'
+                }`}
+              >
+                {spd.toFixed(1)}x
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Font Size Slider */}
       <div className="flex flex-col gap-1.5 border-t border-md-outline-variant pt-3">

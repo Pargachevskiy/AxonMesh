@@ -31,7 +31,15 @@ const REFERENCE_LINES: readonly {
   { mv: -70, label: '-70 (покой)', color: TRACE_COLORS.restingLine, dashed: true },
 ];
 
-export function Oscilloscope() {
+interface OscilloscopeProps {
+  mobileMode?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export function Oscilloscope({
+  mobileMode = false,
+  onCloseMobile,
+}: OscilloscopeProps = {}) {
   const isPlaying = useSimStore((s) => s.isPlaying);
   const togglePlay = useSimStore((s) => s.togglePlay);
   const [showCleftTrace, setShowCleftTrace] = useState(true);
@@ -211,7 +219,8 @@ export function Oscilloscope() {
         ctx.stroke();
 
         ctx.fillStyle = 'rgba(180, 185, 197, 0.78)';
-        ctx.fillText(ref.label, 10, y - 8);
+        const labelOffsetY = ref.mv === -70 ? 8 : -7;
+        ctx.fillText(ref.label, 10, y + labelOffsetY);
       }
 
       // Optional 3rd trace: Synaptic cleft neurotransmitter concentration area
@@ -292,10 +301,11 @@ export function Oscilloscope() {
           drawDot(cleftToY(cleftPct / 100, height), cleftColorHex);
         }
 
-        // Readable floating measurement tooltip
-        const boxW = 186;
+        // Readable floating measurement tooltip (clamped to canvas bounds)
+        const boxW = Math.min(186, Math.max(130, width - 16));
         const boxH = 74;
-        const boxX = cx + 14 + boxW > width ? cx - boxW - 14 : cx + 14;
+        const preferredX = cx + 14 + boxW > width ? cx - boxW - 14 : cx + 14;
+        const boxX = Math.max(8, Math.min(width - boxW - 8, preferredX));
         const boxY = 8;
 
         ctx.fillStyle = 'rgba(25, 29, 36, 0.96)';
@@ -334,24 +344,38 @@ export function Oscilloscope() {
   return (
     <section
       aria-label="Двухканальный осциллограф мембранного потенциала"
-      className="m3-surface pointer-events-auto flex h-44 w-full flex-col rounded-2xl"
+      className={`m3-surface pointer-events-auto flex w-full flex-col rounded-2xl ${
+        mobileMode ? 'h-44' : 'h-36 lg:h-44'
+      }`}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant px-4 py-2 text-xs">
-        <div className="flex items-center gap-2.5">
-          <Icon name="monitoring" size={18} className="text-md-primary" />
-          <span className="font-medium text-md-on-surface">
-            Осциллограф
-          </span>
-          <span className="hidden text-md-outline-variant md:inline">·</span>
-          <span
-            ref={stageReadoutRef}
-            className="hidden text-[0.8125rem] font-medium text-md-on-surface-variant md:inline"
-          >
-            Покой (-70 mV) · Ожидание стимула
-          </span>
+      <header className="flex flex-col gap-1.5 border-b border-md-outline-variant px-3 py-2 text-xs sm:px-4 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-2.5">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Icon name="monitoring" size={18} className="text-md-primary" />
+            <span className="font-medium text-md-on-surface">
+              Осциллограф
+            </span>
+            <span className="hidden text-md-outline-variant lg:inline">·</span>
+            <span
+              ref={stageReadoutRef}
+              className="hidden truncate text-[0.8125rem] font-medium text-md-on-surface-variant lg:inline"
+            >
+              Покой (-70 mV) · Ожидание стимула
+            </span>
+          </div>
+          {mobileMode && onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Закрыть осциллограф"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-md-on-surface-variant transition-colors hover:bg-md-surface-high hover:text-md-on-surface cursor-pointer"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-3 font-mono text-xs tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums sm:gap-3">
           <button
             type="button"
             aria-pressed={showCleftTrace}
@@ -390,14 +414,14 @@ export function Oscilloscope() {
             )}
           </button>
 
-          <span className="flex items-center gap-1.5 text-md-on-surface-variant">
+          <span className="flex items-center gap-1 text-md-on-surface-variant">
             <span className="h-2 w-2 rounded-full bg-[#22d3ee]" />
             <span>Н1:</span>
             <span ref={v1ReadoutRef} className="font-medium text-md-on-surface">
               -70.0 mV
             </span>
           </span>
-          <span className="flex items-center gap-1.5 text-md-on-surface-variant">
+          <span className="flex items-center gap-1 text-md-on-surface-variant">
             <span className="h-2 w-2 rounded-full bg-[#34d399]" />
             <span>Н2:</span>
             <span ref={v2ReadoutRef} className="font-medium text-md-on-surface">
@@ -406,7 +430,7 @@ export function Oscilloscope() {
           </span>
           <span
             ref={fpsReadoutRef}
-            className="rounded-full bg-md-surface-container px-2.5 py-0.5 text-md-positive"
+            className="hidden rounded-full bg-md-surface-container px-2.5 py-0.5 text-md-positive sm:inline-block"
           >
             60 FPS
           </span>

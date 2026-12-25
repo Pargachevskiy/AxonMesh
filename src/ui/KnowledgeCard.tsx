@@ -25,8 +25,17 @@ function loadInitialCardTab(): CardTab {
   return 'core';
 }
 
-export function KnowledgeCard() {
+interface KnowledgeCardProps {
+  mobileMode?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export function KnowledgeCard({
+  mobileMode = false,
+  onCloseMobile,
+}: KnowledgeCardProps = {}) {
   const [activeTab, setActiveTabState] = useState<CardTab>(loadInitialCardTab);
+  const [collapsed, setCollapsed] = useState(false);
 
   const setActiveTab = (tab: CardTab) => {
     setActiveTabState(tab);
@@ -72,34 +81,82 @@ export function KnowledgeCard() {
   }, [brainDetailMode, exitBrainDetailMode]);
 
   const tabBtnClass = (tab: CardTab) =>
-    `flex-1 rounded-full py-1.5 text-[0.8125rem] font-medium transition-colors cursor-pointer ${
+    `min-w-0 flex-1 truncate rounded-full px-2 py-1.5 text-[0.8125rem] font-medium transition-colors cursor-pointer ${
       activeTab === tab
         ? 'bg-md-primary-container text-md-on-primary-container'
         : 'text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface'
     }`;
+
+  if (!mobileMode && collapsed) {
+    return (
+      <button
+        type="button"
+        onClick={() => setCollapsed(false)}
+        title="Развернуть справку"
+        aria-label="Развернуть справку"
+        className="m3-surface pointer-events-auto flex h-10 items-center gap-2 rounded-full px-3.5 text-[0.8125rem] font-medium text-md-on-surface transition-colors hover:bg-md-surface-high cursor-pointer"
+      >
+        <Icon name="menu_book" size={18} className="text-md-primary" />
+        <span>Справка</span>
+        <Icon name="chevron_right" size={16} className="text-md-on-surface-muted" />
+      </button>
+    );
+  }
+
+  const cardShellClass = (tall: boolean) =>
+    mobileMode
+      ? 'm3-surface-elevated kcard-container pointer-events-auto flex max-h-[58dvh] w-full flex-col rounded-2xl'
+      : `m3-surface kcard-container pointer-events-auto flex ${
+          tall ? 'max-h-[calc(100dvh-10.5rem)]' : 'max-h-[calc(100dvh-15rem)]'
+        } w-[21rem] max-w-[44vw] flex-col rounded-2xl lg:w-[24.5rem] lg:max-w-[34vw] xl:w-[27rem]`;
+
+  const collapseOrCloseBtn = mobileMode && onCloseMobile ? (
+    <button
+      type="button"
+      onClick={onCloseMobile}
+      title="Закрыть справку"
+      aria-label="Закрыть справку"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-md-on-surface-variant transition-colors hover:bg-md-surface-high hover:text-md-on-surface cursor-pointer"
+    >
+      <Icon name="close" size={18} />
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={() => setCollapsed(true)}
+      title="Свернуть справку"
+      aria-label="Свернуть справку"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-md-on-surface-variant transition-colors hover:bg-md-surface-high hover:text-md-on-surface cursor-pointer"
+    >
+      <Icon name="chevron_left" size={18} />
+    </button>
+  );
 
   if (activeModule === 'bbb') {
     const sub = getBbbSubstanceById(selectedBbbSubstance);
     return (
       <aside
         aria-label="Гематоэнцефалический барьер и разбор веществ"
-        className="m3-surface pointer-events-auto flex max-h-[calc(100vh-11rem)] w-[27.5rem] max-w-[35vw] flex-col rounded-2xl"
+        className={cardShellClass(true)}
       >
-        <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-5 pt-4 pb-3.5">
+        <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
               <Icon name="shield" size={16} className="text-md-primary" />
               <span>Модуль 4 · ГЭБ</span>
             </div>
-            <span
-              className={`rounded-full px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium ${
-                sub.passes
-                  ? 'bg-md-positive-container text-md-on-positive-container'
-                  : 'bg-md-error-container text-md-on-error-container'
-              }`}
-            >
-              {sub.verdictBadge}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`rounded-full px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium ${
+                  sub.passes
+                    ? 'bg-md-positive-container text-md-on-positive-container'
+                    : 'bg-md-error-container text-md-on-error-container'
+                }`}
+              >
+                {sub.verdictBadge}
+              </span>
+              {collapseOrCloseBtn}
+            </div>
           </div>
 
           <div className="flex items-center justify-between gap-2">
@@ -253,12 +310,15 @@ export function KnowledgeCard() {
       return (
         <aside
           aria-label="Карточка сети сознания"
-          className="m3-surface pointer-events-auto flex max-h-[calc(100vh-11rem)] w-[27.5rem] max-w-[35vw] flex-col rounded-2xl"
+          className={cardShellClass(true)}
         >
-          <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-5 pt-4 pb-3.5">
-            <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
-              <Icon name="visibility" size={16} className="text-md-primary" />
-              <span>Модуль 3 · Сознание и «наблюдатель»</span>
+          <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
+                <Icon name="visibility" size={16} className="text-md-primary" />
+                <span>Модуль 3 · Сознание и «наблюдатель»</span>
+              </div>
+              {collapseOrCloseBtn}
             </div>
             <div className="flex items-center gap-2.5">
               <span
@@ -376,12 +436,15 @@ export function KnowledgeCard() {
       return (
         <aside
           aria-label="Карточка системы памяти"
-          className="m3-surface pointer-events-auto flex max-h-[calc(100vh-11rem)] w-[27.5rem] max-w-[35vw] flex-col rounded-2xl"
+          className={cardShellClass(true)}
         >
-          <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-5 pt-4 pb-3.5">
-            <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
-              <Icon name="neurology" size={16} className="text-md-primary" />
-              <span>Модуль 3 · Архитектура памяти</span>
+          <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
+                <Icon name="neurology" size={16} className="text-md-primary" />
+                <span>Модуль 3 · Архитектура памяти</span>
+              </div>
+              {collapseOrCloseBtn}
             </div>
             <div className="flex items-center gap-2.5">
               <span
@@ -518,12 +581,15 @@ export function KnowledgeCard() {
       return (
         <aside
           aria-label="Карточка пути нейромедиатора"
-          className="m3-surface pointer-events-auto flex max-h-[calc(100vh-11rem)] w-[27rem] max-w-[34vw] flex-col rounded-2xl"
+          className={cardShellClass(true)}
         >
-          <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-5 pt-4 pb-3.5">
-            <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
-              <Icon name="hub" size={16} className="text-md-primary" />
-              <span>Модуль 3 · Нейросеть медиатора</span>
+          <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
+                <Icon name="hub" size={16} className="text-md-primary" />
+                <span>Модуль 3 · Нейросеть медиатора</span>
+              </div>
+              {collapseOrCloseBtn}
             </div>
             <div className="flex items-center gap-2.5">
               <span
@@ -632,12 +698,22 @@ export function KnowledgeCard() {
 
     const r = getBrainRegionById(selectedBrainRegion);
     return (
-      <div className="pointer-events-auto flex w-[27rem] max-w-[34vw] flex-col gap-2.5">
+      <div
+        className={`pointer-events-auto flex flex-col gap-2.5 ${
+          mobileMode
+            ? 'w-full'
+            : 'w-[21rem] max-w-[44vw] lg:w-[24.5rem] lg:max-w-[34vw] xl:w-[27rem]'
+        }`}
+      >
         <aside
           aria-label="Карточка зоны мозга"
-          className="m3-surface flex max-h-[calc(100vh-14.5rem)] flex-col rounded-2xl"
+          className={`${
+            mobileMode
+              ? 'm3-surface-elevated max-h-[50dvh]'
+              : 'm3-surface max-h-[calc(100dvh-14.5rem)]'
+          } kcard-container flex flex-col rounded-2xl`}
         >
-          <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-5 pt-4 pb-3.5">
+          <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
                 {brainDetailMode ? (
@@ -652,15 +728,18 @@ export function KnowledgeCard() {
                   </>
                 )}
               </div>
-              {brainDetailMode && selectedSubstructureId && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedSubstructureId(null)}
-                  className="rounded-full bg-md-surface-container px-2.5 py-0.5 text-[0.75rem] font-medium text-md-primary transition-colors hover:bg-md-surface-high cursor-pointer"
-                >
-                  Показать все
-                </button>
-              )}
+              <div className="flex items-center gap-1.5">
+                {brainDetailMode && selectedSubstructureId && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSubstructureId(null)}
+                    className="rounded-full bg-md-surface-container px-2.5 py-0.5 text-[0.75rem] font-medium text-md-primary transition-colors hover:bg-md-surface-high cursor-pointer"
+                  >
+                    Показать все
+                  </button>
+                )}
+                {collapseOrCloseBtn}
+              </div>
             </div>
             <div className="flex items-center gap-2.5">
               <span
@@ -853,18 +932,21 @@ export function KnowledgeCard() {
     return (
       <aside
         aria-label="Карточка нейромедиатора"
-        className="m3-surface pointer-events-auto flex max-h-[calc(100vh-15.5rem)] w-[27rem] max-w-[34vw] flex-col rounded-2xl"
+        className={cardShellClass(false)}
       >
         {/* Header */}
-        <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-5 pt-4 pb-3.5">
+        <header className="flex flex-col gap-2.5 border-b border-md-outline-variant px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.04em] text-md-on-surface-muted uppercase">
               <Icon name="biotech" size={16} className="text-md-primary" />
               <span>Модуль 2 · Биохимия</span>
             </div>
-            <span className="rounded-full bg-md-surface-container px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium text-md-on-surface-variant">
-              {nt.categoryLabel}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded-full bg-md-surface-container px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium text-md-on-surface-variant">
+                {nt.categoryLabel}
+              </span>
+              {collapseOrCloseBtn}
+            </div>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -1124,18 +1206,21 @@ export function KnowledgeCard() {
   return (
     <aside
       aria-label="Пошаговое интерактивное пособие"
-      className="m3-surface pointer-events-auto flex max-h-[calc(100vh-15.5rem)] w-[27rem] max-w-[34vw] flex-col rounded-2xl"
+      className={cardShellClass(false)}
     >
       {/* Header */}
-      <header className="flex flex-col gap-2 border-b border-md-outline-variant px-5 pt-4 pb-3.5">
+      <header className="flex flex-col gap-2 border-b border-md-outline-variant px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 font-mono text-[0.75rem] font-medium text-md-primary">
             <Icon name="menu_book" size={16} />
             <span>ШАГ {lesson.id} ИЗ 6</span>
           </div>
-          <span className="rounded-full bg-md-surface-container px-2.5 py-0.5 font-mono text-[0.6875rem] text-md-on-surface-variant">
-            Уровень {lesson.level}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="rounded-full bg-md-surface-container px-2.5 py-0.5 font-mono text-[0.6875rem] text-md-on-surface-variant">
+              Уровень {lesson.level}
+            </span>
+            {collapseOrCloseBtn}
+          </div>
         </div>
 
         <h2 className="text-[1.125rem] font-medium leading-snug tracking-[-0.01em] text-md-on-surface">
@@ -1189,11 +1274,11 @@ export function KnowledgeCard() {
               {lesson.explanation}
             </p>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="kcard-facts-grid">
               {lesson.facts.map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-xl border border-md-outline-variant bg-md-surface-low px-2.5 py-2"
+                  className="min-w-0 rounded-xl border border-md-outline-variant bg-md-surface-low px-2.5 py-2"
                 >
                   <div className="text-[0.6875rem] text-md-on-surface-muted">
                     {item.label}
@@ -1245,7 +1330,13 @@ export function KnowledgeCard() {
               <div className="mb-2 text-xs font-medium text-md-on-surface">
                 Концентрации ионов и потенциалы Нернста
               </div>
-              <table className="w-full font-mono text-xs tabular-nums">
+              <div
+                className="overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Таблица концентраций ионов и потенциалов Нернста"
+              >
+                <table className="w-full min-w-[16rem] font-mono text-xs tabular-nums">
                 <thead>
                   <tr className="text-left text-md-on-surface-muted">
                     <th className="pb-1.5 font-medium">Ион</th>
@@ -1275,6 +1366,7 @@ export function KnowledgeCard() {
                   ))}
                 </tbody>
               </table>
+              </div>
               <p className="mt-2.5 font-mono text-[0.6875rem] text-md-on-surface-muted">
                 Источники: Purves — Neuroscience (NCBI), OpenStax A&amp;P.
               </p>
@@ -1284,12 +1376,12 @@ export function KnowledgeCard() {
       </div>
 
       {/* Footer Navigation */}
-      <footer className="flex items-center justify-between gap-2.5 border-t border-md-outline-variant px-5 py-3">
+      <footer className="flex items-center justify-between gap-2 border-t border-md-outline-variant px-4 py-3 sm:px-5">
         <button
           type="button"
           onClick={prevStep}
           disabled={tutorialStep === 1}
-          className="flex items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 py-2 text-[0.8125rem] font-medium text-md-on-surface transition-colors hover:bg-md-surface-high disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
+          className="flex shrink-0 items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 py-2 text-[0.8125rem] font-medium text-md-on-surface transition-colors hover:bg-md-surface-high disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
         >
           <Icon name="arrow_back" size={16} />
           <span>Назад</span>
@@ -1302,9 +1394,9 @@ export function KnowledgeCard() {
               setActiveTab('core');
               nextStep();
             }}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-md-primary px-4 py-2 text-[0.8125rem] font-medium text-md-on-primary transition-colors hover:bg-[#a8c7fa] cursor-pointer"
+            className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-md-primary px-3.5 py-2 text-[0.8125rem] font-medium text-md-on-primary transition-colors hover:bg-[#a8c7fa] cursor-pointer"
           >
-            <span>Далее: {nextLesson.shortLabel}</span>
+            <span className="truncate">Далее: {nextLesson.shortLabel}</span>
             <Icon name="arrow_forward" size={16} />
           </button>
         ) : (
@@ -1314,9 +1406,9 @@ export function KnowledgeCard() {
               setActiveTab('core');
               nextStep();
             }}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-md-primary px-4 py-2 text-[0.8125rem] font-medium text-md-on-primary transition-colors hover:bg-[#a8c7fa] cursor-pointer"
+            className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-md-primary px-3.5 py-2 text-[0.8125rem] font-medium text-md-on-primary transition-colors hover:bg-[#a8c7fa] cursor-pointer"
           >
-            <span>Модуль 2: Биохимия</span>
+            <span className="truncate">Модуль 2: Биохимия</span>
             <Icon name="arrow_forward" size={16} />
           </button>
         )}

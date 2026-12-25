@@ -29,13 +29,13 @@ export function ProbeCard() {
   return (
     <section
       aria-label="Инспектор выбранного 3D-объекта"
-      className="m3-surface-elevated pointer-events-auto mx-auto mb-2.5 w-full max-w-2xl overflow-hidden rounded-2xl transition-all"
+      className="m3-surface-elevated pointer-events-auto mx-auto mb-2 max-h-[38dvh] w-full max-w-2xl overflow-y-auto rounded-2xl transition-all sm:mb-2.5"
       style={{
         borderLeftWidth: '3px',
         borderLeftColor: info.color,
       }}
     >
-      <div className="px-5 py-3.5">
+      <div className="px-4 py-3 sm:px-5 sm:py-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Icon name="my_location" size={18} style={{ color: info.color }} />

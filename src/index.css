@@ -42,6 +42,13 @@
 :root {
   color-scheme: dark;
   --md-accent: #8ab4f8;
+  --target-size: 24px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 40px;
+  }
 }
 
 @layer base {
@@ -57,6 +64,23 @@
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     accent-color: var(--md-accent);
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  button {
+    touch-action: manipulation;
   }
 
   button:focus-visible,
@@ -116,6 +140,49 @@
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe-area padding for notched phones and tablets */
+.hud-safe-shell {
+  padding-top: max(0.625rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.625rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.625rem, env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 768px) {
+  .hud-safe-shell {
+    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Container-aware KnowledgeCard internals */
+.kcard-container {
+  container: kcard / inline-size;
+}
+
+.kcard-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@container kcard (inline-size < 20.5rem) {
+  .kcard-facts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 ::-webkit-scrollbar-track {
