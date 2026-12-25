@@ -408,15 +408,25 @@ export function App() {
           {activeModule === 'bbb' && <BbbSubstanceSelector />}
         </header>
 
-        {/* Middle Side Panels — Tablet & Desktop (md+) */}
-        <div className="my-auto hidden items-start justify-between gap-4 py-2 md:flex">
+        {/* Middle Side Panels — Tablet & Desktop (md+), top-anchored so layout never jumps */}
+        <div className="mt-3 mb-auto hidden items-start justify-between gap-4 md:flex">
           <KnowledgeCard />
           <ControlPanel />
         </div>
 
+        {/* Floating ProbeCard Overlay (out of flow — never causes layout shifts!) */}
+        {hasOscilloscope && (
+          <div
+            className={`pointer-events-none fixed inset-x-3 bottom-[calc(4.35rem+env(safe-area-inset-bottom,0px))] z-20 flex justify-center md:inset-x-4 md:bottom-[calc(10.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-[calc(12.75rem+env(safe-area-inset-bottom,0px))] ${
+              mobileSheet !== 'none' ? 'hidden md:flex' : ''
+            }`}
+          >
+            <ProbeCard />
+          </div>
+        )}
+
         {/* Bottom Area — Phone (< md): M3 Bottom Sheet + Compact Action Bar */}
         <div className="flex flex-col gap-2 md:hidden">
-          {mobileSheet === 'none' && hasOscilloscope && <ProbeCard />}
           {mobileSheet === 'knowledge' && (
             <KnowledgeCard
               mobileMode
@@ -540,10 +550,7 @@ export function App() {
               </span>
             </div>
           ) : (
-            <div className="flex flex-col">
-              <ProbeCard />
-              <Oscilloscope />
-            </div>
+            <Oscilloscope />
           )}
         </div>
       </div>

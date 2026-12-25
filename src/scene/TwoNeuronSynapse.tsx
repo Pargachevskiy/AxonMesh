@@ -181,7 +181,7 @@ function SceneLabel({
           : 'bg-[#34d399]';
 
   return (
-    <Html position={position} center distanceFactor={10.5} zIndexRange={[5, 0]}>
+    <Html position={position} center distanceFactor={10.5} zIndexRange={[100000, 0]}>
       <div
         className={`m3-surface pointer-events-none select-none whitespace-nowrap rounded-xl px-2.5 py-1.5 text-center transition-opacity duration-200 ${
           visible && title ? 'opacity-100' : 'opacity-0'

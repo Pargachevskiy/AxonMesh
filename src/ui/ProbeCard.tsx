@@ -29,7 +29,7 @@ export function ProbeCard() {
   return (
     <section
       aria-label="Инспектор выбранного 3D-объекта"
-      className="m3-surface-elevated pointer-events-auto mx-auto mb-2 max-h-[38dvh] w-full max-w-2xl overflow-y-auto rounded-2xl transition-all sm:mb-2.5"
+      className="m3-surface-elevated pointer-events-auto max-h-[38dvh] w-full max-w-2xl overflow-y-auto rounded-2xl transition-all"
       style={{
         borderLeftWidth: '3px',
         borderLeftColor: info.color,

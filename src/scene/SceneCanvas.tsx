@@ -92,7 +92,7 @@ export function SceneCanvas() {
   const useBloom = !(activeModule === 'atlas' && atlasSubMode === 'regions');
 
   return (
-    <div className="absolute inset-0 h-full w-full">
+    <div className="absolute inset-0 z-0 isolate h-full w-full">
       <Canvas
         dpr={activeModule === 'atlas' ? [1, 1.25] : [1, 1.5]}
         camera={{ position: [...initialLesson.cameraPos], fov: 44, near: 0.1, far: 100 }}

@@ -579,7 +579,7 @@ export function BrainAtlasScene() {
       )}
 
       {/* Clean Single Focal Label */}
-      <Html position={labelPos} center distanceFactor={6.2} zIndexRange={[5, 0]}>
+      <Html position={labelPos} center distanceFactor={6.2} zIndexRange={[100000, 0]}>
         <div
           className={`m3-surface pointer-events-none select-none whitespace-nowrap rounded-xl px-3 py-1.5 text-center transition-opacity duration-200 ${
             showLabels ? 'opacity-100' : 'opacity-0'

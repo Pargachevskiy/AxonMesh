@@ -348,17 +348,17 @@ export function Oscilloscope({
         mobileMode ? 'h-44' : 'h-36 lg:h-44'
       }`}
     >
-      <header className="flex flex-col gap-1.5 border-b border-md-outline-variant px-3 py-2 text-xs sm:px-4 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-2.5">
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+      <header className="flex flex-col gap-1.5 border-b border-md-outline-variant px-3 py-2 text-xs sm:px-4 md:flex-row md:items-center md:justify-between md:gap-x-3">
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <Icon name="monitoring" size={18} className="text-md-primary" />
-            <span className="font-medium text-md-on-surface">
+            <span className="shrink-0 font-medium text-md-on-surface">
               Осциллограф
             </span>
-            <span className="hidden text-md-outline-variant lg:inline">·</span>
+            <span className="hidden shrink-0 text-md-outline-variant lg:inline">·</span>
             <span
               ref={stageReadoutRef}
-              className="hidden truncate text-[0.8125rem] font-medium text-md-on-surface-variant lg:inline"
+              className="hidden min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-md-on-surface-variant lg:inline"
             >
               Покой (-70 mV) · Ожидание стимула
             </span>
@@ -375,16 +375,16 @@ export function Oscilloscope({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums sm:gap-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 font-mono text-xs tabular-nums sm:gap-3">
           <button
             type="button"
             aria-pressed={showCleftTrace}
             onClick={() => setShowCleftTrace((v) => !v)}
             title="Показать / скрыть фоновую кривую концентрации медиатора в щели"
-            className={`rounded-full px-2.5 py-0.5 text-[0.75rem] font-medium transition-colors cursor-pointer ${
+            className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[0.75rem] font-medium transition-colors cursor-pointer ${
               showCleftTrace
-                ? 'bg-md-primary-container text-md-on-primary-container'
-                : 'border border-md-outline-variant bg-md-surface-low text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface'
+                ? 'border-transparent bg-md-primary-container text-md-on-primary-container'
+                : 'border-md-outline-variant bg-md-surface-low text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface'
             }`}
           >
             Щель %
@@ -395,10 +395,10 @@ export function Oscilloscope({
             aria-pressed={!isPlaying}
             onClick={togglePlay}
             title="Заморозить график для замеров курсором"
-            className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.75rem] font-medium transition-colors cursor-pointer ${
+            className={`flex w-[5.5rem] shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.75rem] font-medium transition-colors cursor-pointer ${
               !isPlaying
-                ? 'bg-md-primary-container text-md-on-primary-container'
-                : 'border border-md-outline-variant bg-md-surface-low text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface'
+                ? 'border-transparent bg-md-primary-container text-md-on-primary-container'
+                : 'border-md-outline-variant bg-md-surface-low text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface'
             }`}
           >
             {isPlaying ? (
@@ -414,23 +414,29 @@ export function Oscilloscope({
             )}
           </button>
 
-          <span className="flex items-center gap-1 text-md-on-surface-variant">
-            <span className="h-2 w-2 rounded-full bg-[#22d3ee]" />
+          <span className="flex shrink-0 items-center gap-1 text-md-on-surface-variant">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#22d3ee]" />
             <span>Н1:</span>
-            <span ref={v1ReadoutRef} className="font-medium text-md-on-surface">
+            <span
+              ref={v1ReadoutRef}
+              className="inline-block w-[5.5rem] text-right font-medium text-md-on-surface"
+            >
               -70.0 mV
             </span>
           </span>
-          <span className="flex items-center gap-1 text-md-on-surface-variant">
-            <span className="h-2 w-2 rounded-full bg-[#34d399]" />
+          <span className="flex shrink-0 items-center gap-1 text-md-on-surface-variant">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#34d399]" />
             <span>Н2:</span>
-            <span ref={v2ReadoutRef} className="font-medium text-md-on-surface">
+            <span
+              ref={v2ReadoutRef}
+              className="inline-block w-[5.5rem] text-right font-medium text-md-on-surface"
+            >
               -70.0 mV
             </span>
           </span>
           <span
             ref={fpsReadoutRef}
-            className="hidden rounded-full bg-md-surface-container px-2.5 py-0.5 text-md-positive sm:inline-block"
+            className="hidden w-[4.75rem] shrink-0 rounded-full bg-md-surface-container px-2 py-0.5 text-center text-md-positive sm:inline-block"
           >
             60 FPS
           </span>
