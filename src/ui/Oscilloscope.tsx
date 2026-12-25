@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, Play, Snowflake } from 'lucide-react';
 import { getNeurotransmitterById } from '../data/neurotransmitters';
 import type { TransmissionStage } from '../sim/types';
 import { useSimStore } from '../store/useSimStore';
+import { Icon } from './Icon';
 import { TRACE_COLORS } from './palette';
 
 const SAMPLE_COUNT = 360;
@@ -122,9 +122,9 @@ export function Oscilloscope() {
     ) => {
       ctx.setLineDash([]);
       ctx.strokeStyle = strokeStyle;
-      ctx.lineWidth = 1.85;
+      ctx.lineWidth = 1.75;
       ctx.shadowColor = shadowColor;
-      ctx.shadowBlur = 7;
+      ctx.shadowBlur = 3;
       ctx.beginPath();
 
       const dx = width / (SAMPLE_COUNT - 1);
@@ -197,7 +197,7 @@ export function Oscilloscope() {
       ctx.stroke();
 
       // Horizontal voltage reference lines
-      ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+      ctx.font = '11px "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textBaseline = 'middle';
 
       for (const ref of REFERENCE_LINES) {
@@ -210,7 +210,7 @@ export function Oscilloscope() {
         ctx.lineTo(width, y);
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
+        ctx.fillStyle = 'rgba(180, 185, 197, 0.78)';
         ctx.fillText(ref.label, 10, y - 8);
       }
 
@@ -298,17 +298,17 @@ export function Oscilloscope() {
         const boxX = cx + 14 + boxW > width ? cx - boxW - 14 : cx + 14;
         const boxY = 8;
 
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.95)';
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+        ctx.fillStyle = 'rgba(25, 29, 36, 0.96)';
+        ctx.strokeStyle = 'rgba(50, 56, 70, 0.95)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.roundRect(boxX, boxY, boxW, boxH, 8);
+        ctx.roundRect(boxX, boxY, boxW, boxH, 10);
         ctx.fill();
         ctx.stroke();
 
-        ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+        ctx.font = '11.5px "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.textBaseline = 'top';
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = '#e3e5ea';
         ctx.fillText(`t: ${tVal.toFixed(0)} ms`, boxX + 10, boxY + 8);
         ctx.fillStyle = TRACE_COLORS.neuron1;
         ctx.fillText(`Нейрон 1: ${v1.toFixed(1)} mV`, boxX + 10, boxY + 24);
@@ -334,18 +334,18 @@ export function Oscilloscope() {
   return (
     <section
       aria-label="Двухканальный осциллограф мембранного потенциала"
-      className="pointer-events-auto flex h-44 w-full flex-col rounded-2xl border border-slate-700/80 bg-slate-950/90 shadow-2xl backdrop-blur-md"
+      className="m3-surface pointer-events-auto flex h-44 w-full flex-col rounded-2xl"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 px-4 py-2 text-xs">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant px-4 py-2 text-xs">
         <div className="flex items-center gap-2.5">
-          <Activity className="h-4 w-4 text-cyan-400" />
-          <span className="font-semibold tracking-wide text-slate-200 uppercase">
+          <Icon name="monitoring" size={18} className="text-md-primary" />
+          <span className="font-medium text-md-on-surface">
             Осциллограф
           </span>
-          <span className="hidden text-slate-600 md:inline">|</span>
+          <span className="hidden text-md-outline-variant md:inline">·</span>
           <span
             ref={stageReadoutRef}
-            className="hidden text-[0.82rem] font-semibold text-amber-300 md:inline"
+            className="hidden text-[0.8125rem] font-medium text-md-on-surface-variant md:inline"
           >
             Покой (-70 mV) · Ожидание стимула
           </span>
@@ -354,12 +354,13 @@ export function Oscilloscope() {
         <div className="flex items-center gap-3 font-mono text-xs tabular-nums">
           <button
             type="button"
+            aria-pressed={showCleftTrace}
             onClick={() => setShowCleftTrace((v) => !v)}
             title="Показать / скрыть фоновую кривую концентрации медиатора в щели"
-            className={`rounded-lg border px-2 py-0.5 text-xs font-medium transition-colors cursor-pointer ${
+            className={`rounded-full px-2.5 py-0.5 text-[0.75rem] font-medium transition-colors cursor-pointer ${
               showCleftTrace
-                ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
-                : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
+                ? 'bg-md-primary-container text-md-on-primary-container'
+                : 'border border-md-outline-variant bg-md-surface-low text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface'
             }`}
           >
             Щель %
@@ -367,44 +368,45 @@ export function Oscilloscope() {
 
           <button
             type="button"
+            aria-pressed={!isPlaying}
             onClick={togglePlay}
             title="Заморозить график для замеров курсором"
-            className={`flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.75rem] font-medium transition-colors cursor-pointer ${
               !isPlaying
-                ? 'border-cyan-400/70 bg-cyan-500/25 text-white'
-                : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500'
+                ? 'bg-md-primary-container text-md-on-primary-container'
+                : 'border border-md-outline-variant bg-md-surface-low text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface'
             }`}
           >
             {isPlaying ? (
               <>
-                <Snowflake className="h-3 w-3" />
+                <Icon name="ac_unit" size={14} />
                 <span>Freeze</span>
               </>
             ) : (
               <>
-                <Play className="h-3 w-3" />
+                <Icon name="play_arrow" size={14} filled />
                 <span>Ход</span>
               </>
             )}
           </button>
 
-          <span className="flex items-center gap-1.5 text-slate-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
+          <span className="flex items-center gap-1.5 text-md-on-surface-variant">
+            <span className="h-2 w-2 rounded-full bg-[#22d3ee]" />
             <span>Н1:</span>
-            <span ref={v1ReadoutRef} className="font-bold text-cyan-300">
+            <span ref={v1ReadoutRef} className="font-medium text-md-on-surface">
               -70.0 mV
             </span>
           </span>
-          <span className="flex items-center gap-1.5 text-slate-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+          <span className="flex items-center gap-1.5 text-md-on-surface-variant">
+            <span className="h-2 w-2 rounded-full bg-[#34d399]" />
             <span>Н2:</span>
-            <span ref={v2ReadoutRef} className="font-bold text-emerald-300">
+            <span ref={v2ReadoutRef} className="font-medium text-md-on-surface">
               -70.0 mV
             </span>
           </span>
           <span
             ref={fpsReadoutRef}
-            className="rounded-md bg-slate-900 px-2 py-0.5 text-emerald-400"
+            className="rounded-full bg-md-surface-container px-2.5 py-0.5 text-md-positive"
           >
             60 FPS
           </span>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import {
+  BufferGeometry,
   CatmullRomCurve3,
   Color,
   Group,
@@ -10,7 +11,7 @@ import {
   MeshStandardMaterial,
   Object3D,
   PointLight,
-  TubeGeometry,
+  Quaternion,
   Vector3,
 } from 'three';
 import { getNeurotransmitterById } from '../data/neurotransmitters';
@@ -21,14 +22,33 @@ import { useSimStore } from '../store/useSimStore';
 import { ION_COLORS, STRUCTURE_COLORS } from '../ui/palette';
 import {
   createBoutonGeometry,
+  createCappedTubeGeometry,
   createDendriticArborGeometries,
   createMushroomSpineGeometry,
   createMyelinSheathGeometry,
+  createOrganicSpineBranchGeometry,
+  createTaperedTubeGeometry,
 } from './neuronGeometries';
 
 const NEUROTRANSMITTER_COUNT = 28;
 const MODULATOR_COUNT = 16;
 const ADENOSINE_COUNT = 12;
+const NEIGHBOR_CLEFT_NT_PER_SYNAPSE = 4;
+
+interface UpstreamNeighborSpec {
+  readonly spineCurve: CatmullRomCurve3;
+  readonly spineHeadPos: Vector3;
+  readonly boutonPos: Vector3;
+  readonly boutonFacePos: Vector3;
+  readonly boutonQuat: Quaternion;
+  readonly boutonScale: number;
+  readonly somaPos: Vector3;
+  readonly axonCurve: CatmullRomCurve3;
+  readonly axonGeo: BufferGeometry;
+  readonly stubDendrites: BufferGeometry[];
+  readonly period: number;
+  readonly phaseOffset: number;
+}
 
 interface ReceptorSpec {
   readonly pos: [number, number, number];
@@ -153,34 +173,25 @@ function SceneLabel({
 }: StepLabelSpec & { readonly visible?: boolean }) {
   const dotClass =
     accent === 'cyan'
-      ? 'bg-cyan-400'
+      ? 'bg-[#22d3ee]'
       : accent === 'amber'
-        ? 'bg-amber-400'
+        ? 'bg-[#f59e0b]'
         : accent === 'violet'
-          ? 'bg-fuchsia-400'
-          : 'bg-emerald-400';
-
-  const borderClass =
-    accent === 'cyan'
-      ? 'border-cyan-400/75 shadow-[0_0_16px_rgba(34,211,238,0.25)]'
-      : accent === 'amber'
-        ? 'border-amber-400/75 shadow-[0_0_16px_rgba(245,158,11,0.25)]'
-        : accent === 'violet'
-          ? 'border-fuchsia-400/75 shadow-[0_0_16px_rgba(192,132,252,0.25)]'
-          : 'border-emerald-400/75 shadow-[0_0_16px_rgba(52,211,153,0.25)]';
+          ? 'bg-[#e879f9]'
+          : 'bg-[#34d399]';
 
   return (
     <Html position={position} center distanceFactor={10.5} zIndexRange={[5, 0]}>
       <div
-        className={`pointer-events-none select-none whitespace-nowrap rounded-lg border bg-slate-950/92 px-2.5 py-1.5 text-center backdrop-blur-md transition-opacity duration-200 ${borderClass} ${
+        className={`m3-surface pointer-events-none select-none whitespace-nowrap rounded-xl px-2.5 py-1.5 text-center transition-opacity duration-200 ${
           visible && title ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold tracking-wide text-slate-100">
+        <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-md-on-surface">
           <span className={`h-2 w-2 rounded-full ${dotClass}`} />
           <span>{title}</span>
         </div>
-        <div className="mt-0.5 font-mono text-[9.5px] text-slate-300">
+        <div className="mt-0.5 font-mono text-[9.5px] text-md-on-surface-variant">
           {subtitle}
         </div>
       </div>
@@ -205,6 +216,7 @@ export function TwoNeuronSynapse() {
 
   const probeHandlers = (id: ProbeEntityId) => ({
     onClick: (e: ThreeEvent<MouseEvent>) => {
+      if (e.delta > 4) return;
       e.stopPropagation();
       selectEntity(id);
     },
@@ -241,6 +253,12 @@ export function TwoNeuronSynapse() {
   const mgPlugRefs = useRef<(Mesh | null)[]>([]);
   const modulatorsRef = useRef<InstancedMesh>(null);
   const adenosineRef = useRef<InstancedMesh>(null);
+  const neighborClockRef = useRef(0);
+  const neighborSomaMatRefs = useRef<(MeshStandardMaterial | null)[]>([]);
+  const neighborBoutonMatRefs = useRef<(MeshStandardMaterial | null)[]>([]);
+  const neighborPulsesRef = useRef<InstancedMesh>(null);
+  const neighborCleftNtsRef = useRef<InstancedMesh>(null);
+  const neighborEpspsRef = useRef<InstancedMesh>(null);
 
   const dummy = useMemo(() => new Object3D(), []);
   const tmpColor = useMemo(() => new Color(), []);
@@ -253,7 +271,7 @@ export function TwoNeuronSynapse() {
     dendrite2Curve,
     dendrite2Geo,
     dendrite2SideBranches,
-    dendrite2SpineHeads,
+    upstreamNeighbors,
     axon2Curve,
     axon2Geo,
     modulatorAxonGeo,
@@ -266,70 +284,286 @@ export function TwoNeuronSynapse() {
     myelin2Positions,
     particleSeeds,
   } = useMemo(() => {
+    const smoothstep = (e0: number, e1: number, x: number) => {
+      const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    };
+
+    // Axon 1: starts inside Soma 1 hillock (-3.55), arrives strictly horizontal at Bouton neck (-1.28, 0.7, 0)
     const a1Curve = new CatmullRomCurve3([
-      new Vector3(-3.45, 0.7, 0),
-      new Vector3(-2.5, 0.82, 0.07),
-      new Vector3(-1.55, 0.62, -0.06),
-      new Vector3(-0.98, 0.7, 0),
+      new Vector3(-3.55, 0.7, 0),
+      new Vector3(-2.65, 0.79, 0.06),
+      new Vector3(-1.68, 0.7, 0),
+      new Vector3(-1.28, 0.7, 0),
     ]);
 
     const a1TubeA = new CatmullRomCurve3([
-      new Vector3(-3.45, 0.725, 0.02),
-      new Vector3(-2.5, 0.845, 0.09),
-      new Vector3(-1.55, 0.645, -0.04),
-      new Vector3(-0.98, 0.72, 0.02),
+      new Vector3(-3.5, 0.724, 0.02),
+      new Vector3(-2.65, 0.814, 0.08),
+      new Vector3(-1.68, 0.722, 0.02),
+      new Vector3(-1.28, 0.72, 0.02),
     ]);
     const a1TubeB = new CatmullRomCurve3([
-      new Vector3(-3.45, 0.675, -0.02),
-      new Vector3(-2.5, 0.795, 0.05),
-      new Vector3(-1.55, 0.595, -0.08),
-      new Vector3(-0.98, 0.68, -0.02),
+      new Vector3(-3.5, 0.676, -0.02),
+      new Vector3(-2.65, 0.766, 0.04),
+      new Vector3(-1.68, 0.678, -0.02),
+      new Vector3(-1.28, 0.68, -0.02),
     ]);
 
+    // Dendrite 2: starts strictly horizontal flush with Mushroom Spine neck (1.30, 0.7, 0, r=0.078)
+    // and flows smoothly into Soma 2 hillock (3.38, 0.7, 0)
     const d2Curve = new CatmullRomCurve3([
-      new Vector3(0.96, 0.7, 0),
-      new Vector3(1.65, 0.78, -0.05),
-      new Vector3(2.5, 0.63, 0.05),
-      new Vector3(3.35, 0.7, 0),
+      new Vector3(1.3, 0.7, 0),
+      new Vector3(1.64, 0.7, 0),
+      new Vector3(2.26, 0.74, -0.04),
+      new Vector3(2.86, 0.67, 0.03),
+      new Vector3(3.38, 0.7, 0),
     ]);
 
-    const d2SideSpecs: [Vector3, Vector3][] = [
-      [new Vector3(1.58, 0.78, -0.05), new Vector3(1.42, 1.32, 0.25)],
-      [new Vector3(2.15, 0.68, 0.02), new Vector3(2.05, 0.14, -0.3)],
-      [new Vector3(2.65, 0.65, 0.05), new Vector3(2.55, 1.18, -0.25)],
+    // Organic single-mesh dendritic spines anchored directly on d2Curve (flared root + smooth mushroom head),
+    // each paired with 1 upstream presynaptic neighbor neuron delivering synaptic input across a cleft
+    const d2SideSpecs: {
+      u: number;
+      offset: [number, number, number];
+      shaft: number;
+      head: number;
+      somaOffset: [number, number, number];
+      period: number;
+      phaseOffset: number;
+    }[] = [
+      {
+        u: 0.19,
+        offset: [-0.08, 0.46, 0.18],
+        shaft: 0.03,
+        head: 0.064,
+        somaOffset: [-0.15, 1.48, 0.85],
+        period: 2.7,
+        phaseOffset: 0.08,
+      },
+      {
+        u: 0.44,
+        offset: [-0.08, -0.46, -0.24],
+        shaft: 0.03,
+        head: 0.062,
+        somaOffset: [0.05, -1.42, -1.05],
+        period: 3.15,
+        phaseOffset: 0.42,
+      },
+      {
+        u: 0.68,
+        offset: [-0.06, 0.44, -0.2],
+        shaft: 0.03,
+        head: 0.062,
+        somaOffset: [0.22, 1.45, -1.02],
+        period: 2.9,
+        phaseOffset: 0.71,
+      },
+      {
+        u: 0.34,
+        offset: [0.02, 0.22, 0.14],
+        shaft: 0.024,
+        head: 0.052,
+        somaOffset: [0.45, 1.05, 1.25],
+        period: 3.45,
+        phaseOffset: 0.25,
+      },
+      {
+        u: 0.56,
+        offset: [0.03, -0.2, 0.18],
+        shaft: 0.024,
+        head: 0.05,
+        somaOffset: [0.38, -1.18, 1.12],
+        period: 3.0,
+        phaseOffset: 0.88,
+      },
     ];
-    const d2SideBranches = d2SideSpecs.map(([a, b]) => {
-      const mid = a.clone().lerp(b, 0.5);
-      mid.y += 0.05;
-      return new TubeGeometry(new CatmullRomCurve3([a, mid, b]), 12, 0.032, 8, false);
-    });
-    // Small secondary dendritic spine buds along the twigs
-    const d2SpineHeads: [number, number, number][] = [
-      [1.42, 1.32, 0.25],
-      [2.05, 0.14, -0.3],
-      [2.55, 1.18, -0.25],
-      [1.85, 0.87, 0.06],
-      [2.32, 0.56, 0.14],
-    ];
+
+    const upVec = new Vector3(0, 1, 0);
+    const d2SideBranches: BufferGeometry[] = [];
+    const upstreamNeighbors: UpstreamNeighborSpec[] = [];
+
+    for (let sIdx = 0; sIdx < d2SideSpecs.length; sIdx += 1) {
+      const spec = d2SideSpecs[sIdx]!;
+      const a = d2Curve.getPointAt(spec.u);
+      const b = new Vector3(
+        a.x + spec.offset[0],
+        a.y + spec.offset[1],
+        a.z + spec.offset[2],
+      );
+      const mid = a.clone().lerp(b, 0.52);
+      mid.y += spec.offset[1] > 0 ? 0.03 : -0.03;
+      const spineCurve = new CatmullRomCurve3([a, mid, b]);
+      d2SideBranches.push(
+        createOrganicSpineBranchGeometry(spineCurve, spec.shaft, spec.head),
+      );
+
+      // Outward direction from spine head into the mini synaptic cleft
+      const spineDir = b.clone().sub(mid).normalize();
+      const boutonScale = 0.27;
+      const cleftGap = 0.11;
+      // Bouton local active zone sits at +0.362*scale, neck sits at -0.58*scale (radius 0.085*scale)
+      const boutonFacePos = b.clone().addScaledVector(spineDir, spec.head + cleftGap);
+      const boutonPos = boutonFacePos
+        .clone()
+        .addScaledVector(spineDir, 0.362 * boutonScale);
+      const neckPos = boutonPos
+        .clone()
+        .addScaledVector(spineDir, 0.58 * boutonScale);
+      const boutonQuat = new Quaternion().setFromUnitVectors(
+        upVec,
+        spineDir.clone().negate(),
+      );
+
+      const somaPos = new Vector3(
+        b.x + spec.somaOffset[0],
+        b.y + spec.somaOffset[1],
+        b.z + spec.somaOffset[2],
+      );
+      const leadIn = neckPos.clone().addScaledVector(spineDir, 0.24);
+      const axonMid = somaPos.clone().lerp(leadIn, 0.5);
+      axonMid.x += sIdx % 2 === 0 ? 0.14 : -0.14;
+      axonMid.z += sIdx % 2 === 0 ? 0.08 : -0.08;
+
+      const nAxonCurve = new CatmullRomCurve3([somaPos, axonMid, leadIn, neckPos]);
+      const neckRadius = 0.085 * boutonScale;
+      const nAxonGeo = createTaperedTubeGeometry(
+        nAxonCurve,
+        (t) => {
+          // Smooth axon hillock flare leaving the upstream neighbor soma, flush at mini-bouton neck
+          const hillock = 1 + 1.25 * (1 - smoothstep(0, 0.18, t));
+          return neckRadius * hillock;
+        },
+        {
+          tubularSegments: 26,
+          radialSegments: 12,
+          capStart: false,
+          capEnd: false,
+          pnSubdivisions: 1,
+        },
+      );
+
+      // 3 compact receiving dendrites radiating away from the synapse on each upstream neighbor soma
+      const awayDir = somaPos.clone().sub(b).normalize();
+      const orthoA = new Vector3(-awayDir.z, 0.35, awayDir.x).normalize();
+      const orthoB = awayDir.clone().cross(orthoA).normalize();
+      const stubDirs = [
+        awayDir.clone().addScaledVector(orthoA, 0.65).normalize(),
+        awayDir.clone().addScaledVector(orthoA, -0.55).addScaledVector(orthoB, 0.5).normalize(),
+        awayDir.clone().addScaledVector(orthoB, -0.7).normalize(),
+      ];
+      const stubDendrites = stubDirs.map((dir) => {
+        const tip = somaPos.clone().addScaledVector(dir, 0.52);
+        const stubMid = somaPos
+          .clone()
+          .addScaledVector(dir, 0.27)
+          .addScaledVector(orthoA, 0.04);
+        return createTaperedTubeGeometry(
+          new CatmullRomCurve3([somaPos, stubMid, tip]),
+          (t) => 0.018 * (1 + 0.9 * (1 - smoothstep(0, 0.25, t))) * (1 - 0.5 * t),
+          {
+            tubularSegments: 10,
+            radialSegments: 8,
+            capStart: false,
+            capEnd: true,
+            capRings: 4,
+            pnSubdivisions: 1,
+          },
+        );
+      });
+
+      upstreamNeighbors.push({
+        spineCurve,
+        spineHeadPos: b,
+        boutonPos,
+        boutonFacePos,
+        boutonQuat,
+        boutonScale,
+        somaPos,
+        axonCurve: nAxonCurve,
+        axonGeo: nAxonGeo,
+        stubDendrites,
+        period: spec.period,
+        phaseOffset: spec.phaseOffset,
+      });
+    }
 
     const a2Curve = new CatmullRomCurve3([
-      new Vector3(4.65, 0.7, 0),
-      new Vector3(5.6, 0.78, -0.05),
+      new Vector3(4.62, 0.7, 0),
+      new Vector3(5.55, 0.76, -0.04),
       new Vector3(6.65, 0.66, 0.04),
     ]);
 
+    // 3rd Modulatory Axon: arrives strictly vertical flush with scaled Bouton neck (0, 2.537, -0.08, r=0.0612)
     const modCurve = new CatmullRomCurve3([
-      new Vector3(0.0, 3.65, -0.42),
-      new Vector3(0.06, 2.85, -0.2),
-      new Vector3(0.0, 2.28, -0.08),
+      new Vector3(0.0, 3.65, -0.4),
+      new Vector3(0.02, 3.05, -0.18),
+      new Vector3(0.0, 2.76, -0.08),
+      new Vector3(0.0, 2.537, -0.08),
     ]);
 
-    const a1Geo = new TubeGeometry(a1Curve, 48, 0.082, 14, false);
-    const a1MicroA = new TubeGeometry(a1TubeA, 36, 0.013, 6, false);
-    const a1MicroB = new TubeGeometry(a1TubeB, 36, 0.013, 6, false);
-    const d2Geo = new TubeGeometry(d2Curve, 48, 0.072, 14, false);
-    const a2Geo = new TubeGeometry(a2Curve, 32, 0.082, 14, false);
-    const modGeo = new TubeGeometry(modCurve, 24, 0.068, 12, false);
+    const a1Geo = createTaperedTubeGeometry(
+      a1Curve,
+      (t) => {
+        // Smooth axon hillock flare out of Soma 1, exact 0.085 flush with Bouton neck
+        const hillock = 1 + 1.15 * (1 - smoothstep(0, 0.16, t));
+        return 0.085 * hillock;
+      },
+      {
+        tubularSegments: 42,
+        radialSegments: 20,
+        capStart: false,
+        capEnd: false,
+        pnSubdivisions: 2,
+      },
+    );
+    const a1MicroA = createCappedTubeGeometry(a1TubeA, 32, 0.013, 6);
+    const a1MicroB = createCappedTubeGeometry(a1TubeB, 32, 0.013, 6);
+
+    const d2Geo = createTaperedTubeGeometry(
+      d2Curve,
+      (t) => {
+        // Exact 0.078 flush with Mushroom Spine neck at t=0, smooth hillock flare into Soma 2 at t=1
+        const somaFlare = 1 + 1.15 * smoothstep(0.84, 1, t);
+        const midSlim = 1 - 0.06 * Math.sin(smoothstep(0.12, 0.82, t) * Math.PI);
+        return 0.078 * midSlim * somaFlare;
+      },
+      {
+        tubularSegments: 42,
+        radialSegments: 20,
+        capStart: false,
+        capEnd: false,
+        pnSubdivisions: 2,
+      },
+    );
+
+    const a2Geo = createTaperedTubeGeometry(
+      a2Curve,
+      (t) => {
+        const hillock = 1 + 1.1 * (1 - smoothstep(0, 0.18, t));
+        return 0.082 * hillock;
+      },
+      {
+        tubularSegments: 32,
+        radialSegments: 18,
+        capStart: false,
+        capEnd: true,
+        capRings: 6,
+        pnSubdivisions: 2,
+      },
+    );
+
+    const modGeo = createTaperedTubeGeometry(
+      modCurve,
+      () => 0.0612,
+      {
+        tubularSegments: 24,
+        radialSegments: 16,
+        capStart: true,
+        capEnd: false,
+        capRings: 5,
+        pnSubdivisions: 2,
+      },
+    );
 
     const d1Arbor = createDendriticArborGeometries([-4.15, 0.7, 0], -1);
 
@@ -337,19 +571,19 @@ export function TwoNeuronSynapse() {
     const sGeo = createMushroomSpineGeometry();
     const mGeo = createMyelinSheathGeometry(0.18, 0.27);
 
-    const m1Ts = [0.2, 0.5, 0.8];
+    const m1Ts = [0.22, 0.5, 0.78];
     const m1Pos = m1Ts.map((t) => ({
       point: a1Curve.getPoint(t),
       tangent: a1Curve.getTangent(t),
     }));
-    const nodeTs = [0.35, 0.65];
+    const nodeTs = [0.36, 0.64];
     const nodePos = nodeTs.map((t) => ({
       t,
       point: a1Curve.getPoint(t),
       tangent: a1Curve.getTangent(t),
     }));
 
-    const m2Ts = [0.3, 0.75];
+    const m2Ts = [0.32, 0.74];
     const m2Pos = m2Ts.map((t) => ({
       point: a2Curve.getPoint(t),
       tangent: a2Curve.getTangent(t),
@@ -375,7 +609,7 @@ export function TwoNeuronSynapse() {
       dendrite2Curve: d2Curve,
       dendrite2Geo: d2Geo,
       dendrite2SideBranches: d2SideBranches,
-      dendrite2SpineHeads: d2SpineHeads,
+      upstreamNeighbors: upstreamNeighbors,
       axon2Curve: a2Curve,
       axon2Geo: a2Geo,
       modulatorAxonGeo: modGeo,
@@ -390,12 +624,134 @@ export function TwoNeuronSynapse() {
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      axon1Geo.dispose();
+      axon1MicrotubuleA.dispose();
+      axon1MicrotubuleB.dispose();
+      dendrite2Geo.dispose();
+      for (const g of dendrite2SideBranches) g.dispose();
+      for (const n of upstreamNeighbors) {
+        n.axonGeo.dispose();
+        for (const s of n.stubDendrites) s.dispose();
+      }
+      axon2Geo.dispose();
+      modulatorAxonGeo.dispose();
+      for (const g of dendrites1Arbor.primary) g.dispose();
+      for (const g of dendrites1Arbor.secondary) g.dispose();
+      boutonGeo.dispose();
+      mushroomSpineGeo.dispose();
+      myelinSheathGeo.dispose();
+    };
+  }, [
+    axon1Geo,
+    axon1MicrotubuleA,
+    axon1MicrotubuleB,
+    dendrite2Geo,
+    dendrite2SideBranches,
+    upstreamNeighbors,
+    axon2Geo,
+    modulatorAxonGeo,
+    dendrites1Arbor,
+    boutonGeo,
+    mushroomSpineGeo,
+    myelinSheathGeo,
+  ]);
+
   useFrame((clockState, delta) => {
     const dtMs = Math.min(delta * 1000, 50);
     const store = useSimStore.getState();
 
     if (store.isPlaying) {
       store.advanceSimulation(dtMs);
+      neighborClockRef.current += (dtMs / 1000) * store.timeScale;
+    }
+
+    // Animate the 5 upstream presynaptic neighbor neurons feeding Dendrite 2's spines
+    // Direction: Upstream Soma -> Neighbor Axon (AP) -> Mini Bouton -> Cleft NT -> Spine Head -> EPSP down Spine into Dendrite 2
+    const nTime = neighborClockRef.current;
+    for (let i = 0; i < upstreamNeighbors.length; i += 1) {
+      const nb = upstreamNeighbors[i]!;
+      const p = ((nTime / nb.period) + nb.phaseOffset) % 1;
+
+      // 1. Upstream neighbor soma depolarization flash (p in 0.0 .. 0.16)
+      const somaMat = neighborSomaMatRefs.current[i];
+      if (somaMat) {
+        const somaFlash = p < 0.16 ? Math.sin((p / 0.16) * Math.PI) : 0;
+        somaMat.emissiveIntensity = 0.55 + somaFlash * 2.4;
+      }
+
+      // 2. Action potential orb traveling down upstream axon toward the dendritic spine (p in 0.08 .. 0.56)
+      if (neighborPulsesRef.current) {
+        if (p >= 0.08 && p <= 0.56) {
+          const u = (p - 0.08) / 0.48;
+          const pt = nb.axonCurve.getPointAt(u);
+          dummy.position.copy(pt);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.setScalar(0.85 + Math.sin(u * Math.PI) * 0.45);
+        } else {
+          dummy.position.set(0, -100, 0);
+          dummy.scale.setScalar(0.0001);
+        }
+        dummy.updateMatrix();
+        neighborPulsesRef.current.setMatrixAt(i, dummy.matrix);
+      }
+
+      // 3. Presynaptic mini-bouton activation + neurotransmitter puff crossing the mini cleft (p in 0.52 .. 0.78)
+      const boutonMat = neighborBoutonMatRefs.current[i];
+      const cleftActive = p >= 0.52 && p <= 0.78;
+      if (boutonMat) {
+        const bFlash = cleftActive ? Math.sin(((p - 0.52) / 0.26) * Math.PI) : 0;
+        boutonMat.emissiveIntensity = 0.3 + bFlash * 1.9;
+      }
+
+      if (neighborCleftNtsRef.current) {
+        for (let k = 0; k < NEIGHBOR_CLEFT_NT_PER_SYNAPSE; k += 1) {
+          const instIdx = i * NEIGHBOR_CLEFT_NT_PER_SYNAPSE + k;
+          if (cleftActive) {
+            const u = Math.min(1, ((p - 0.52) / 0.26) * (0.85 + k * 0.09));
+            const angle = k * 1.57 + i * 1.1;
+            const spread = 0.028 * Math.sin(u * Math.PI);
+            dummy.position.lerpVectors(nb.boutonFacePos, nb.spineHeadPos, u);
+            dummy.position.x += Math.cos(angle) * spread;
+            dummy.position.y += Math.sin(angle) * spread;
+            dummy.position.z += Math.cos(angle * 1.3) * spread;
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.setScalar(0.6 + Math.sin(u * Math.PI) * 0.55);
+          } else {
+            dummy.position.set(0, -100, 0);
+            dummy.scale.setScalar(0.0001);
+          }
+          dummy.updateMatrix();
+          neighborCleftNtsRef.current.setMatrixAt(instIdx, dummy.matrix);
+        }
+      }
+
+      // 4. Local postsynaptic EPSP wave flowing DOWN the dendritic spine into Dendrite 2 (p in 0.72 .. 0.96)
+      if (neighborEpspsRef.current) {
+        if (p >= 0.72 && p <= 0.96) {
+          const u = (p - 0.72) / 0.24;
+          // 1 - u travels from spine head (t=1) down into Dendrite 2 shaft (t=0)
+          const pt = nb.spineCurve.getPointAt(Math.max(0, 1 - u));
+          dummy.position.copy(pt);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.setScalar(0.75 + Math.sin(u * Math.PI) * 0.55);
+        } else {
+          dummy.position.set(0, -100, 0);
+          dummy.scale.setScalar(0.0001);
+        }
+        dummy.updateMatrix();
+        neighborEpspsRef.current.setMatrixAt(i, dummy.matrix);
+      }
+    }
+    if (neighborPulsesRef.current) {
+      neighborPulsesRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (neighborCleftNtsRef.current) {
+      neighborCleftNtsRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (neighborEpspsRef.current) {
+      neighborEpspsRef.current.instanceMatrix.needsUpdate = true;
     }
 
     const sim = useSimStore.getState().simState;
@@ -1322,7 +1678,7 @@ export function TwoNeuronSynapse() {
           );
         })}
 
-        {/* Dendrite 2 + lateral twigs + secondary dendritic spine buds */}
+        {/* Dendrite 2 + organic tessellated dendritic spines (flared root + integrated mushroom head) */}
         <mesh geometry={dendrite2Geo} {...probeHandlers('dendrite2')}>
           <meshPhysicalMaterial
             color={STRUCTURE_COLORS.neuron2Branch}
@@ -1338,29 +1694,144 @@ export function TwoNeuronSynapse() {
             geometry={geo}
             {...probeHandlers('dendrite2')}
           >
-            <meshStandardMaterial
+            <meshPhysicalMaterial
               color={STRUCTURE_COLORS.neuron2Branch}
               emissive={STRUCTURE_COLORS.neuron2Core}
-              emissiveIntensity={0.22}
-              roughness={0.35}
+              emissiveIntensity={0.28}
+              roughness={0.28}
+              clearcoat={0.4}
             />
           </mesh>
         ))}
-        {dendrite2SpineHeads.map((pos, idx) => (
-          <mesh
-            key={`d2-bud-${idx}`}
-            position={pos}
-            {...probeHandlers('dendrite2')}
+
+        {/* ===================== 5 UPSTREAM NEIGHBOR NEURONS (CONVERGENT INPUTS ON DENDRITE 2 SPINES) ===================== */}
+        <group>
+          {upstreamNeighbors.map((nb, idx) => (
+            <group key={`upstream-nb-${idx}`}>
+              {/* Upstream Neighbor Soma (translucent membrane + glowing nucleus) */}
+              <group position={[nb.somaPos.x, nb.somaPos.y, nb.somaPos.z]}>
+                <mesh>
+                  <sphereGeometry args={[0.24, 24, 24]} />
+                  <meshPhysicalMaterial
+                    color="#38bdf8"
+                    emissive="#0284c7"
+                    emissiveIntensity={0.22}
+                    transparent
+                    opacity={0.34}
+                    roughness={0.18}
+                    clearcoat={0.7}
+                  />
+                </mesh>
+                <mesh>
+                  <sphereGeometry args={[0.105, 16, 16]} />
+                  <meshStandardMaterial
+                    ref={(el) => {
+                      neighborSomaMatRefs.current[idx] = el;
+                    }}
+                    color="#7dd3fc"
+                    emissive="#38bdf8"
+                    emissiveIntensity={0.55}
+                    toneMapped={false}
+                  />
+                </mesh>
+              </group>
+
+              {/* Upstream Neighbor's own receiving dendrites */}
+              {nb.stubDendrites.map((stubGeo, sIdx) => (
+                <mesh key={`nb-stub-${idx}-${sIdx}`} geometry={stubGeo}>
+                  <meshStandardMaterial
+                    color="#0ea5e9"
+                    emissive="#0369a1"
+                    emissiveIntensity={0.2}
+                    transparent
+                    opacity={0.62}
+                    roughness={0.35}
+                  />
+                </mesh>
+              ))}
+
+              {/* Upstream Neighbor Axon delivering signal toward Dendrite 2's spine */}
+              <mesh geometry={nb.axonGeo}>
+                <meshPhysicalMaterial
+                  color="#38bdf8"
+                  emissive="#0284c7"
+                  emissiveIntensity={0.25}
+                  transparent
+                  opacity={0.62}
+                  roughness={0.22}
+                  clearcoat={0.45}
+                />
+              </mesh>
+
+              {/* Mini Presynaptic Bouton facing the Dendritic Spine across the synaptic cleft */}
+              <mesh
+                geometry={boutonGeo}
+                position={[nb.boutonPos.x, nb.boutonPos.y, nb.boutonPos.z]}
+                quaternion={nb.boutonQuat}
+                scale={[nb.boutonScale, nb.boutonScale, nb.boutonScale]}
+              >
+                <meshPhysicalMaterial
+                  ref={(el) => {
+                    neighborBoutonMatRefs.current[idx] = el;
+                  }}
+                  color="#38bdf8"
+                  emissive="#0ea5e9"
+                  emissiveIntensity={0.3}
+                  transparent
+                  opacity={0.52}
+                  roughness={0.18}
+                  clearcoat={0.65}
+                />
+              </mesh>
+            </group>
+          ))}
+
+          {/* Action potentials traveling down the 5 upstream axons */}
+          <instancedMesh
+            ref={neighborPulsesRef}
+            args={[undefined, undefined, upstreamNeighbors.length]}
           >
-            <sphereGeometry args={[0.065, 12, 12]} />
+            <sphereGeometry args={[0.055, 12, 12]} />
             <meshStandardMaterial
-              color={STRUCTURE_COLORS.neuron2Base}
-              emissive={STRUCTURE_COLORS.neuron2Emissive}
-              emissiveIntensity={0.4}
-              roughness={0.25}
+              color="#e0f2fe"
+              emissive="#38bdf8"
+              emissiveIntensity={3.2}
+              toneMapped={false}
             />
-          </mesh>
-        ))}
+          </instancedMesh>
+
+          {/* Neurotransmitter bursts crossing the 5 mini synaptic clefts */}
+          <instancedMesh
+            ref={neighborCleftNtsRef}
+            args={[
+              undefined,
+              undefined,
+              upstreamNeighbors.length * NEIGHBOR_CLEFT_NT_PER_SYNAPSE,
+            ]}
+          >
+            <sphereGeometry args={[0.02, 8, 8]} />
+            <meshStandardMaterial
+              color="#fef08a"
+              emissive="#f59e0b"
+              emissiveIntensity={2.6}
+              toneMapped={false}
+            />
+          </instancedMesh>
+
+          {/* Local EPSP waves flowing down the 5 dendritic spines into Dendrite 2 */}
+          <instancedMesh
+            ref={neighborEpspsRef}
+            args={[undefined, undefined, upstreamNeighbors.length]}
+          >
+            <sphereGeometry args={[0.044, 12, 12]} />
+            <meshStandardMaterial
+              color="#d1fae5"
+              emissive="#34d399"
+              emissiveIntensity={2.8}
+              toneMapped={false}
+            />
+          </instancedMesh>
+        </group>
 
         <mesh ref={pulse2MeshRef} visible={false}>
           <sphereGeometry args={[0.17, 16, 16]} />

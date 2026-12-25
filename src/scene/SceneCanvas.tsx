@@ -21,7 +21,6 @@ function CameraRig({
   const activeModule = useSimStore((s) => s.activeModule);
   const tutorialStep = useSimStore((s) => s.tutorialStep);
   const neurotransmitter = useSimStore((s) => s.neurotransmitter);
-  const atlasSubMode = useSimStore((s) => s.atlasSubMode);
   const { camera } = useThree();
   const isAnimatingRef = useRef(true);
   const desiredPos = useRef(new Vector3(...initialLesson.cameraPos));
@@ -29,6 +28,8 @@ function CameraRig({
 
   useEffect(() => {
     if (activeModule === 'atlas') {
+      // Set default overview angle ONLY when entering the Atlas module;
+      // never reset the user's camera angle when switching brain regions or detail mode.
       desiredPos.current.set(5.4, 1.65, 4.8);
       desiredTarget.current.set(0, 0.35, 0);
     } else if (activeModule === 'bbb') {
@@ -49,7 +50,7 @@ function CameraRig({
       desiredTarget.current.set(...lesson.cameraTarget);
     }
     isAnimatingRef.current = true;
-  }, [activeModule, tutorialStep, neurotransmitter, atlasSubMode]);
+  }, [activeModule, tutorialStep, neurotransmitter]);
 
   useEffect(() => {
     const ctrl = controlsRef.current;
@@ -86,11 +87,14 @@ function CameraRig({
 export function SceneCanvas() {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const activeModule = useSimStore((s) => s.activeModule);
+  const atlasSubMode = useSimStore((s) => s.atlasSubMode);
+  // Skip EffectComposer + Bloom in Atlas Regions mode (no HDR bloom needed, 2-3x higher FPS & sharper native AA)
+  const useBloom = !(activeModule === 'atlas' && atlasSubMode === 'regions');
 
   return (
     <div className="absolute inset-0 h-full w-full">
       <Canvas
-        dpr={[1, 1.5]}
+        dpr={activeModule === 'atlas' ? [1, 1.25] : [1, 1.5]}
         camera={{ position: [...initialLesson.cameraPos], fov: 44, near: 0.1, far: 100 }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         onPointerMissed={() => useSimStore.getState().selectEntity(null)}
@@ -139,14 +143,16 @@ export function SceneCanvas() {
 
         <CameraRig controlsRef={controlsRef} />
 
-        <EffectComposer multisampling={0}>
-          <Bloom
-            mipmapBlur
-            resolutionScale={0.5}
-            luminanceThreshold={1.0}
-            intensity={0.78}
-          />
-        </EffectComposer>
+        {useBloom && (
+          <EffectComposer multisampling={0}>
+            <Bloom
+              mipmapBlur
+              resolutionScale={0.5}
+              luminanceThreshold={1.0}
+              intensity={0.78}
+            />
+          </EffectComposer>
+        )}
       </Canvas>
     </div>
   );

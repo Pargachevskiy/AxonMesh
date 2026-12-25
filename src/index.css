@@ -1,5 +1,49 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Roboto Flex", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Google Material Design 3 — Dark Surface Hierarchy */
+  --color-md-bg: #0e1116;
+  --color-md-surface: #13161c;
+  --color-md-surface-low: #191d24;
+  --color-md-surface-container: #1f242d;
+  --color-md-surface-high: #282e39;
+  --color-md-surface-highest: #323946;
+
+  /* Typography & Borders (WCAG AA >= 4.5:1 text, >= 3:1 UI) */
+  --color-md-on-surface: #e3e5ea;
+  --color-md-on-surface-variant: #b4b9c5;
+  --color-md-on-surface-muted: #8b92a1;
+  --color-md-outline: #8e94a0;
+  --color-md-outline-variant: #323846;
+
+  /* Google M3 Desaturated Dark Primary (Blue 300) */
+  --color-md-primary: #8ab4f8;
+  --color-md-on-primary: #0b2545;
+  --color-md-primary-container: #1d3557;
+  --color-md-on-primary-container: #d2e3fc;
+
+  /* Semantic Roles (Google Dark Palette) */
+  --color-md-positive: #81c995;
+  --color-md-positive-container: #162e21;
+  --color-md-on-positive-container: #c4eed0;
+
+  --color-md-warning: #fdd663;
+  --color-md-warning-container: #332914;
+  --color-md-on-warning-container: #fef0c7;
+
+  --color-md-error: #f28b82;
+  --color-md-error-container: #3b1e1e;
+  --color-md-on-error-container: #fad2cf;
+}
+
+:root {
+  color-scheme: dark;
+  --md-accent: #8ab4f8;
+}
+
 @layer base {
   html,
   body,
@@ -8,6 +52,144 @@
     width: 100%;
     margin: 0;
     padding: 0;
-    background-color: #050810;
+    background-color: var(--color-md-bg);
+    color: var(--color-md-on-surface);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    accent-color: var(--md-accent);
+  }
+
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--color-md-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Google Material Symbols Rounded — Variable Icon Font */
+.material-symbols-rounded {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "liga";
+  user-select: none;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
+  transition: font-variation-settings 150ms ease;
+}
+
+.material-symbols-rounded.is-filled {
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20;
+}
+
+/* M3 Surface Panel (tonal, crisp hairline border, subtle viewport separation) */
+.m3-surface {
+  background-color: color-mix(in oklab, var(--color-md-surface) 94%, transparent);
+  border: 1px solid var(--color-md-outline-variant);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.36),
+    0 4px 12px rgba(0, 0, 0, 0.24);
+}
+
+.m3-surface-elevated {
+  background-color: color-mix(in oklab, var(--color-md-surface-low) 97%, transparent);
+  border: 1px solid var(--color-md-outline-variant);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.42),
+    0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* Subtle M3 Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(142, 148, 160, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(142, 148, 160, 0.48);
+}
+
+/* Brand-Consistent Range Sliders (native accent-color with @supports not fallback) */
+input[type="range"].m3-slider {
+  accent-color: var(--md-accent);
+  height: 4px;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+@supports not (accent-color: #8ab4f8) {
+  input[type="range"].m3-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--color-md-surface-highest);
+  }
+
+  input[type="range"].m3-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--color-md-surface-highest);
+  }
+
+  input[type="range"].m3-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 14px;
+    width: 14px;
+    border-radius: 9999px;
+    background: var(--md-accent);
+    margin-top: -5px;
+    cursor: pointer;
+  }
+
+  input[type="range"].m3-slider::-moz-range-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--color-md-surface-highest);
+  }
+
+  input[type="range"].m3-slider::-moz-range-thumb {
+    height: 14px;
+    width: 14px;
+    border: none;
+    border-radius: 9999px;
+    background: var(--md-accent);
+    cursor: pointer;
+  }
+}
+
+/* Forced Colors Mode (Windows High Contrast) compliance */
+@media (forced-colors: active) {
+  .m3-surface,
+  .m3-surface-elevated {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  button[aria-pressed="true"],
+  button[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

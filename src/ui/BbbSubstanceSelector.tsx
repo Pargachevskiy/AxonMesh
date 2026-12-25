@@ -1,17 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  CheckCircle2,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  XCircle,
-} from 'lucide-react';
 import { BBB_SUBSTANCES, getBbbSubstanceById } from '../data/bbbData';
 import { useSimStore } from '../store/useSimStore';
+import { Icon } from './Icon';
 
 /**
- * Compact centered substance carousel with Left/Right arrows and
- * a scrollable dropdown list on click (handles 19+ substances cleanly).
+ * Compact M3 substance selector with Left/Right navigation and
+ * a scrollable dropdown list (handles 19+ substances cleanly).
  */
 export function BbbSubstanceSelector() {
   const [open, setOpen] = useState(false);
@@ -59,16 +53,16 @@ export function BbbSubstanceSelector() {
   return (
     <div
       ref={rootRef}
-      className="pointer-events-auto relative flex items-center gap-1 rounded-xl border border-slate-700/80 bg-slate-950/92 p-1 shadow-xl backdrop-blur-md"
+      className="m3-surface pointer-events-auto relative flex min-h-10 items-center gap-1 rounded-full p-1"
     >
       <button
         type="button"
         onClick={goPrev}
         title="Предыдущее вещество"
         aria-label="Предыдущее вещество"
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 text-slate-200 transition-colors hover:border-cyan-400/60 hover:text-white cursor-pointer"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-md-on-surface-variant transition-colors hover:bg-md-surface-high hover:text-md-on-surface cursor-pointer"
       >
-        <ChevronLeft className="h-4 w-4" />
+        <Icon name="chevron_left" size={18} />
       </button>
 
       <button
@@ -76,34 +70,28 @@ export function BbbSubstanceSelector() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="flex min-w-[16.5rem] items-center justify-between gap-2.5 rounded-lg border px-3 py-1.5 text-left transition-colors cursor-pointer"
-        style={{
-          borderColor: `${current.colorHex}88`,
-          backgroundColor: `${current.colorHex}1c`,
-        }}
+        className="grid h-8 w-[21rem] max-w-[56vw] shrink-0 grid-cols-[3.5rem_1fr_3.5rem] items-center rounded-full bg-md-surface-container px-3 transition-colors hover:bg-md-surface-high cursor-pointer"
       >
-        <div className="flex items-center gap-2 overflow-hidden">
+        <span aria-hidden="true" />
+
+        <div className="flex min-w-0 items-center justify-center gap-2">
           <span
             className="h-2.5 w-2.5 shrink-0 rounded-full"
-            style={{
-              backgroundColor: current.colorHex,
-              boxShadow: `0 0 8px ${current.colorHex}`,
-            }}
+            style={{ backgroundColor: current.colorHex }}
           />
-          <span className="truncate text-[0.82rem] font-semibold text-white">
+          <span className="truncate text-center text-[0.8125rem] font-medium leading-none text-md-on-surface">
             {current.shortLabel}
-          </span>
-          <span className="hidden rounded bg-slate-950/75 px-1.5 py-0.5 font-mono text-[0.68rem] text-slate-300 sm:inline">
-            {current.regionTag}
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 font-mono text-[0.7rem] text-slate-300">
+        <div className="flex shrink-0 items-center justify-end gap-1 font-mono text-[0.75rem] leading-none text-md-on-surface-muted tabular-nums">
           <span>
             {currentIdx + 1}/{BBB_SUBSTANCES.length}
           </span>
-          <ChevronDown
-            className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+          <Icon
+            name="expand_more"
+            size={16}
+            className={`transition-transform ${open ? 'rotate-180' : ''}`}
           />
         </div>
       </button>
@@ -113,9 +101,9 @@ export function BbbSubstanceSelector() {
         onClick={goNext}
         title="Следующее вещество"
         aria-label="Следующее вещество"
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 text-slate-200 transition-colors hover:border-cyan-400/60 hover:text-white cursor-pointer"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-md-on-surface-variant transition-colors hover:bg-md-surface-high hover:text-md-on-surface cursor-pointer"
       >
-        <ChevronRight className="h-4 w-4" />
+        <Icon name="chevron_right" size={18} />
       </button>
 
       {/* Scrollable Dropdown List */}
@@ -123,7 +111,7 @@ export function BbbSubstanceSelector() {
         <div
           role="listbox"
           aria-label="Список веществ для теста ГЭБ"
-          className="absolute top-full right-0 left-0 z-50 mt-2 max-h-[62vh] overflow-y-auto rounded-2xl border border-slate-700/90 bg-slate-950/96 p-1.5 shadow-2xl backdrop-blur-xl"
+          className="m3-surface-elevated absolute top-full right-0 left-0 z-50 mt-2 max-h-[62vh] overflow-y-auto rounded-2xl p-1.5"
         >
           {BBB_SUBSTANCES.map((item) => {
             const active = item.id === selectedId;
@@ -139,8 +127,8 @@ export function BbbSubstanceSelector() {
                 }}
                 className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
                   active
-                    ? 'bg-slate-800/95 text-white ring-1 ring-cyan-400/50'
-                    : 'text-slate-200 hover:bg-slate-900/90 hover:text-white'
+                    ? 'bg-md-primary-container text-md-on-primary-container'
+                    : 'text-md-on-surface hover:bg-md-surface-high'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -149,10 +137,10 @@ export function BbbSubstanceSelector() {
                     style={{ backgroundColor: item.colorHex }}
                   />
                   <div className="min-w-0">
-                    <div className="truncate text-[0.82rem] font-semibold">
+                    <div className="truncate text-[0.8125rem] font-medium">
                       {item.nameRu}
                     </div>
-                    <div className="flex items-center gap-2 font-mono text-[0.68rem] text-slate-400">
+                    <div className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-md-on-surface-muted">
                       <span>{item.regionTag}</span>
                       <span>·</span>
                       <span>{item.mwDa} Da</span>
@@ -162,9 +150,9 @@ export function BbbSubstanceSelector() {
 
                 <div className="shrink-0">
                   {item.passes ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                    <Icon name="check_circle" size={18} className="text-md-positive" />
                   ) : (
-                    <XCircle className="h-4 w-4 text-red-400" />
+                    <Icon name="cancel" size={18} className="text-md-error" />
                   )}
                 </div>
               </button>
